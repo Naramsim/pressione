@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Terapia Farmacologica</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #6366f1;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --light-bg: #f8fafc;
+            --border-color: #e5e7eb;
+            --section-blue: #dbeafe;
+            --section-green: #dcfce7;
+            --section-yellow: #fef3c7;
+            --section-purple: #f3e8ff;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-container {
+            height: 100vh;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 1rem;
+        }
+
+        .form-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            width: 40%;
+            height: calc(100vh - 2rem);
+            overflow-y: auto;
+        }
+
+        .form-section .section {
+            border-radius: 8px;
+            padding: 0.75rem;
+            /* Aumentato da 0.5rem a 0.75rem */
+            margin-bottom: 0.75rem;
+            /* Aumentato da 0.5rem a 0.75rem */
+        }
+
+        .table-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            width: 60%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .table-header {
+            flex-shrink: 0;
+            margin-bottom: 1rem;
+        }
+
+        .table-scroll-container {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        .form-section h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .form-section .form-label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.25rem;
+            font-size: 0.85rem;
+        }
+
+        .form-section .form-control,
+        .form-section .form-select {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.4rem;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-section .form-control:focus,
+        .form-section .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+        }
+
+        .form-section textarea {
+            min-height: 50px;
+        }
+
+        .form-section .form-check {
+            margin-bottom: 0.4rem;
+        }
+
+        .form-section .form-check-input {
+            margin-top: 0.15rem;
+        }
+
+        .form-section .btn-primary {
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-section .btn-primary:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-1px);
+        }
+
+        /* Sezioni colorate */
+        .form-section .section {
+            border-radius: 8px;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .section-blue {
+            background-color: var(--section-blue);
+            border-left: 4px solid #3b82f6;
+        }
+
+        .section-green {
+            background-color: var(--section-green);
+            border-left: 4px solid #22c55e;
+        }
+
+        .section-yellow {
+            background-color: var(--section-yellow);
+            border-left: 4px solid #eab308;
+        }
+
+        .section-purple {
+            background-color: var(--section-purple);
+            border-left: 4px solid #a855f7;
+        }
+
+        .section-title {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.4rem;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title i {
+            margin-right: 0.3rem;
+        }
+
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+        .table thead {
+            background-color: var(--primary-color);
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .table thead th {
+            border: none;
+            padding: 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f3f4f6;
+        }
+
+        .table tbody td {
+            font-size: 0.9rem;
+            padding: 0.75rem;
+        }
+
+        .badge-active {
+            background-color: var(--success-color);
+        }
+
+        .badge-inactive {
+            background-color: #6b7280;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+
+        .custom-toast {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1rem 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast-error {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .side-effect-tag {
+            display: inline-block;
+            background-color: #fef3c7;
+            color: #92400e;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            margin: 0.25rem 0.25rem 0.25rem 0;
+        }
+
+        .btn-exit {
+            background-color: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-exit:hover {
+            background-color: #dc2626;
+            color: white;
+        }
+
+        .btn-pdf {
+            background-color: var(--warning-color);
+            color: #92400e;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-pdf:hover {
+            background-color: #d97706;
+            color: white;
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .form-buttons .btn {
+            flex: 1;
+        }
+
+        /* Modal compatto */
+        .modal-content {
+            border-radius: 8px;
+        }
+
+        .modal-header {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .modal-body {
+            padding: 1rem;
+        }
+
+        .modal-footer {
+            padding: 0.75rem 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .modal-body .form-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .modal-body .form-control,
+        .modal-body .form-select {
+            font-size: 0.85rem;
+            padding: 0.35rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .modal-body .form-check {
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-body .form-check-input {
+            margin-top: 0.15rem;
+        }
+
+        .modal-body textarea {
+            min-height: 100px;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .modal-body .mb-3 {
+            margin-bottom: 0.75rem !important;
+        }
+
+        .modal-footer .btn {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 0.5rem;
+                height: auto;
+                overflow: visible;
+            }
+
+            .content-wrapper {
+                flex-direction: column;
+                overflow: visible;
+            }
+
+            .form-section,
+            .table-section {
+                width: 100%;
+                margin-bottom: 0.75rem;
+                height: auto;
+            }
+
+            .table-scroll-container {
+                overflow-y: visible;
+                border: none;
+            }
+
+            .form-buttons {
+                flex-direction: column;
+            }
+
+            .modal-dialog {
+                margin: 0.5rem;
+                max-width: calc(100% - 1rem);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <div class="content-wrapper">
+            <!-- Form di input -->
+            <div class="form-section">
+                <h3 class="mb-3">
+                    <i class="bi bi-plus-circle"></i> Aggiungi Farmaco
+                </h3>
+                <form id="drugForm">
+                    <!-- Sezione Dati Principali -->
+                    <div class="section section-blue">
+                        <div class="section-title">
+                            <i class="bi bi-info-circle"></i> Dati Principali
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-12">
+                                <label for="drugName" class="form-label">Nome del Farmaco *</label>
+                                <input type="text" class="form-control" id="drugName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="dosage" class="form-label">Posologia *</label>
+                                <input type="text" class="form-control" id="dosage" placeholder="Es: 1 compressa"
+                                    required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="startDate" class="form-label">Data Inizio *</label>
+                                <input type="date" class="form-control" id="startDate" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sezione Stato Terapia -->
+                    <div class="section section-green">
+                        <div class="section-title">
+                            <i class="bi bi-check-circle"></i> Stato Terapia
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="currentlyTaking">
+                            <label class="form-check-label" for="currentlyTaking">
+                                Assunto attualmente
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Sezione Effetti Collaterali -->
+                    <div class="section section-yellow">
+                        <div class="section-title">
+                            <i class="bi bi-exclamation-triangle"></i> Effetti Collaterali
+                        </div>
+                        <textarea class="form-control" id="sideEffects" rows="2"
+                            placeholder="Descrivi eventuali effetti collaterali..."></textarea>
+                    </div>
+
+                    <!-- Sezione Note -->
+                    <div class="section section-purple">
+                        <div class="section-title">
+                            <i class="bi bi-journal-text"></i> Note
+                        </div>
+                        <textarea class="form-control" id="notes" rows="2" placeholder="Note aggiuntive..."></textarea>
+                    </div>
+
+                    <div class="form-buttons">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-lg"></i> Aggiungi Farmaco
+                        </button>
+                        <button type="button" class="btn btn-pdf" onclick="generatePDF()">
+                            <i class="bi bi-file-earmark-pdf"></i> Esporta PDF
+                        </button>
+                        <button type="button" class="btn btn-exit" onclick="exitProgram()">
+                            <i class="bi bi-box-arrow-right"></i> Esci
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tabella farmaci -->
+            <div class="table-section">
+                <div class="table-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3><i class="bi bi-list-ul"></i> Elenco Farmaci</h3>
+                        <span class="badge bg-primary" id="drugCount">0 farmaci</span>
+                    </div>
+                </div>
+
+                <div class="table-scroll-container" id="tableContainer">
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <p>Nessun farmaco registrato</p>
+                        <small>Aggiungi il primo farmaco utilizzando il form a sinistra</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modal modifica -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Modifica Farmaco</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" id="editId">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label for="editDrugName" class="form-label">Nome del Farmaco</label>
+                                <input type="text" class="form-control" id="editDrugName" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="editDosage" class="form-label">Posologia</label>
+                                <input type="text" class="form-control" id="editDosage" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="editStartDate" class="form-label">Data Inizio</label>
+                                <input type="date" class="form-control" id="editStartDate" required>
+                            </div>
+                        </div>
+                        <div class="form-check mt-2 mb-2">
+                            <input class="form-check-input" type="checkbox" id="editCurrentlyTaking">
+                            <label class="form-check-label" for="editCurrentlyTaking">
+                                Assunto attualmente
+                            </label>
+                        </div>
+                        <div class="mb-2">
+                            <label for="editSideEffects" class="form-label">Effetti Collaterali</label>
+                            <textarea class="form-control" id="editSideEffects" rows="2"></textarea>
+                        </div>
+                        <div class="mb-2">
+                            <label for="editNotes" class="form-label">Note</label>
+                            <textarea class="form-control" id="editNotes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEdit()">Salva Modifiche</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Array per memorizzare i farmaci
+        let drugs = JSON.parse(localStorage.getItem('drugs')) || [];
+        let editModal;
+
+        // Inizializzazione
+        document.addEventListener('DOMContentLoaded', function () {
+            editModal = new bootstrap.Modal(document.getElementById('editModal'));
+            renderTable();
+            updateDrugCount();
+
+            // Imposta la data di oggi come default
+            document.getElementById('startDate').valueAsDate = new Date();
+        });
+
+        // Gestione submit form
+        document.getElementById('drugForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const drug = {
+                id: Date.now(),
+                name: document.getElementById('drugName').value,
+                dosage: document.getElementById('dosage').value,
+                startDate: document.getElementById('startDate').value,
+                currentlyTaking: document.getElementById('currentlyTaking').checked,
+                sideEffects: document.getElementById('sideEffects').value,
+                notes: document.getElementById('notes').value
+            };
+
+            drugs.push(drug);
+            saveToLocalStorage();
+            renderTable();
+            updateDrugCount();
+
+            // Reset form
+            this.reset();
+            document.getElementById('startDate').valueAsDate = new Date();
+
+            showToast('Farmaco aggiunto con successo!', 'success');
+        });
+
+        // Renderizza la tabella
+        function renderTable() {
+            const container = document.getElementById('tableContainer');
+
+            if (drugs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <p>Nessun farmaco registrato</p>
+                        <small>Aggiungi il primo farmaco utilizzando il form a sinistra</small>
+                    </div>
+                `;
+                return;
+            }
+
+            const table = `
+                <table class="table table-hover" id="drugTable">
+                    <thead>
+                        <tr>
+                            <th>Farmaco</th>
+                            <th>Posologia</th>
+                            <th>Data Inizio</th>
+                            <th>Stato</th>
+                            <th>Azioni</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${drugs.map(drug => `
+                            <tr>
+                                <td>
+                                    <strong>${drug.name}</strong>
+                                    ${drug.sideEffects ? `<br><small class="text-muted">${drug.sideEffects.substring(0, 50)}${drug.sideEffects.length > 50 ? '...' : ''}</small>` : ''}
+                                </td>
+                                <td>${drug.dosage}</td>
+                                <td>${formatDate(drug.startDate)}</td>
+                                <td>
+                                    <span class="badge ${drug.currentlyTaking ? 'badge-active' : 'badge-inactive'}">
+                                        ${drug.currentlyTaking ? 'In corso' : 'Terminata'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="editDrug(${drug.id})" title="Modifica">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteDrug(${drug.id})" title="Elimina">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = table;
+        }
+
+        // Formatta la data
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('it-IT');
+        }
+
+        // Aggiorna il contatore dei farmaci
+        function updateDrugCount() {
+            const count = drugs.length;
+            let text = '';
+
+            if (count === 0) {
+                text = '0 farmaci';
+            } else if (count === 1) {
+                text = '1 farmaco';
+            } else {
+                text = `${count} farmaci`;
+            }
+
+            document.getElementById('drugCount').textContent = text;
+        }
+
+        // Salva nel localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('drugs', JSON.stringify(drugs));
+        }
+
+        // Elimina un farmaco
+        function deleteDrug(id) {
+            if (confirm('Sei sicuro di voler eliminare questo farmaco?')) {
+                drugs = drugs.filter(drug => drug.id !== id);
+                saveToLocalStorage();
+                renderTable();
+                updateDrugCount();
+                showToast('Farmaco eliminato con successo!', 'success');
+            }
+        }
+
+        // Modifica un farmaco
+        function editDrug(id) {
+            const drug = drugs.find(d => d.id === id);
+            if (drug) {
+                document.getElementById('editId').value = drug.id;
+                document.getElementById('editDrugName').value = drug.name;
+                document.getElementById('editDosage').value = drug.dosage;
+                document.getElementById('editStartDate').value = drug.startDate;
+                document.getElementById('editCurrentlyTaking').checked = drug.currentlyTaking;
+                document.getElementById('editSideEffects').value = drug.sideEffects;
+                document.getElementById('editNotes').value = drug.notes;
+
+                editModal.show();
+            }
+        }
+
+        // Salva le modifiche
+        function saveEdit() {
+            const id = parseInt(document.getElementById('editId').value);
+            const drugIndex = drugs.findIndex(d => d.id === id);
+
+            if (drugIndex !== -1) {
+                drugs[drugIndex] = {
+                    id: id,
+                    name: document.getElementById('editDrugName').value,
+                    dosage: document.getElementById('editDosage').value,
+                    startDate: document.getElementById('editStartDate').value,
+                    currentlyTaking: document.getElementById('editCurrentlyTaking').checked,
+                    sideEffects: document.getElementById('editSideEffects').value,
+                    notes: document.getElementById('editNotes').value
+                };
+
+                saveToLocalStorage();
+                renderTable();
+                updateDrugCount();
+                editModal.hide();
+                showToast('Farmaco modificato con successo!', 'success');
+            }
+        }
+
+        // Mostra un toast
+        function showToast(message, type = 'success') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `custom-toast toast-${type}`;
+
+            const icon = type === 'success' ? 'bi-check-circle-fill text-success' : 'bi-exclamation-circle-fill text-danger';
+
+            toast.innerHTML = `
+                <i class="bi ${icon}"></i>
+                <span>${message}</span>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease-out reverse';
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Funzione per generare il PDF
+        function generatePDF() {
+            if (drugs.length === 0) {
+                showToast('Nessun farmaco da esportare!', 'error');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Titolo
+            doc.setFontSize(18);
+            doc.text('Registro Terapia Farmacologica', 105, 15, { align: 'center' });
+
+            // Data di esportazione
+            doc.setFontSize(10);
+            doc.text(`Generato il: ${new Date().toLocaleDateString('it-IT')}`, 105, 22, { align: 'center' });
+
+            // Intestazione tabella
+            doc.setFontSize(12);
+            doc.text('Farmaco', 20, 35);
+            doc.text('Posologia', 70, 35);
+            doc.text('Data Inizio', 110, 35);
+            doc.text('Stato', 150, 35);
+
+            // Linea sotto l'intestazione
+            doc.line(20, 37, 190, 37);
+
+            // Contenuto tabella
+            let yPosition = 45;
+            doc.setFontSize(10);
+
+            drugs.forEach(drug => {
+                // Controlla se c'è spazio per una nuova riga
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+
+                    // Reinserisce l'intestazione sulla nuova pagina
+                    doc.setFontSize(12);
+                    doc.text('Farmaco', 20, yPosition);
+                    doc.text('Posologia', 70, yPosition);
+                    doc.text('Data Inizio', 110, yPosition);
+                    doc.text('Stato', 150, yPosition);
+
+                    doc.line(20, yPosition + 2, 190, yPosition + 2);
+                    doc.setFontSize(10);
+                    yPosition += 10;
+                }
+
+                // Nome farmaco (troncato se troppo lungo)
+                let drugName = drug.name;
+                if (drugName.length > 20) drugName = drugName.substring(0, 17) + '...';
+                doc.text(drugName, 20, yPosition);
+
+                // Posologia (troncata se troppo lunga)
+                let dosage = drug.dosage;
+                if (dosage.length > 15) dosage = dosage.substring(0, 12) + '...';
+                doc.text(dosage, 70, yPosition);
+
+                // Data inizio
+                doc.text(formatDate(drug.startDate), 110, yPosition);
+
+                // Stato
+                doc.text(drug.currentlyTaking ? 'In corso' : 'Terminata', 150, yPosition);
+
+                yPosition += 8;
+            });
+
+            // Salva il PDF
+            doc.save('Registro_Terapia_Farmacologica.pdf');
+            showToast('PDF generato con successo!', 'success');
+        }
+
+        // Funzione per uscire dal programma
+        function exitProgram() {
+            window.location.href = '../menu.html';
+        }
+    </script>
+</body>
+
+</html>

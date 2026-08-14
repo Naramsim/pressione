@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoraggio domiciliare PA</title>
+    <!-- Aggiunti script per la generazione PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f5f7fa;
+        }
+
+        h1 {
+            color: #0e022b;
+            background-color: #ebf7f7;
+            text-align: center;
+            margin: 30px;
+            padding: 10px;
+            border-radius: 15px;
+
+        }
+
+        .patient-info {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .patient-info label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .patient-info input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        input[type="number"],
+        input[type="date"],
+        input[type="time"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 15px;
+            background-color: #0e8a0e;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0e4407;
+        }
+
+        .exit-btn {
+            background-color: #e74c3c;
+            margin-left: auto;
+        }
+
+        .exit-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .chart-btn {
+            background-color: #9b59b6;
+        }
+
+        .chart-btn:hover {
+            background-color: #8e44ad;
+        }
+
+        .average-row {
+            background-color: #e8f4fc !important;
+            font-weight: bold;
+        }
+
+        .notification {
+            position: fixed;
+            top: 150px;
+            right: 200px;
+            padding: 15px;
+            background-color: #2ecc71;
+            color: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1000;
+        }
+
+        .notification.error {
+            background-color: #e74c3c;
+        }
+
+        .exit-confirmation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 2000;
+            text-align: center;
+            display: none;
+        }
+
+        .exit-confirmation h3 {
+            margin-top: 0;
+            color: #e74c3c;
+        }
+
+        .exit-confirmation-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .exit-confirmation button {
+            padding: 10px 20px;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1999;
+            display: none;
+        }
+
+        .istruzioni {
+            padding: 5px 30px 20px 30px;
+            background-color: rgb(245, 242, 242);
+        }
+
+        .invalid-input {
+            border: 2px solid #e74c3c !important;
+            background-color: #fdf2f2 !important;
+        }
+
+        .chart-container {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+            display: none;
+        }
+
+        .chart-container h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+
+        .chart-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .chart-controls button {
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Monitoraggio domiciliare della pressione arteriosa</h1>
+        <div class="patient-info">
+            <label for="patientName">Nome e Cognome:</label>
+            <input type="text" id="patientName" placeholder="Inserisci nome e cognome">
+        </div>
+        <div class="buttons">
+            <button id="clearBtn">Cancella Dati</button>
+            <button id="exportTxtBtn">Esporta in TXT</button>
+            <button id="exportPdfBtn">Esporta in PDF</button>
+            <button id="showChartBtn" class="chart-btn">Mostra Grafico</button>
+            <button id="exitBtn" class="exit-btn">Esci</button>
+        </div>
+
+        <div id="chartContainer" class="chart-container">
+            <h3>Andamento dei valori di pressione arteriosa e frequenza cardiaca</h3>
+            <div class="chart-wrapper">
+                <canvas id="pressureChart"></canvas>
+            </div>
+        </div>
+
+        <div id="tableContainer">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Giorno</th>
+                        <th>Data</th>
+                        <th>Ora</th>
+                        <th>Misurazione</th>
+                        <th>Massima</th>
+                        <th>Minima</th>
+                        <th>Frequenza</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Le righe verranno generate dinamicamente con JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        <div class="istruzioni">
+            <h2 style="text-align: center; color:#0e022b;">* COME MISURARE LA PRESSIONE A DOMICILIO *</h2>
+            <hr>
+            <ul>
+                <li>Usare un apparecchio elettronico validato.</li>
+                <li>Usare un bracciale adeguato alle dimensioni del braccio (nelle persone obese usare un bracciale
+                    largo). Scegliere le dimensioni del bracciale consigliate dal produttore.</li>
+                <li>Applicare il bracciale al braccio non dominante (braccio destro se uno è mancino o viceversa) a meno
+                    che non vi sia una differenza di pressione sistolica (pressione massima) maggiore di 10 mm Hg tra le
+                    due braccia, nel qual caso il bracciale va posizionato sul braccio con la pressione più alta.</li>
+                <li>Rimanere seduti, in posizione comoda, con la schiena appoggiata per 5 minuti.</li>
+                <li>Il braccio deve essere scoperto, tenuto a livello del cuore e appoggiato.</li>
+                <li>Effettuare le misurazioni prima di assumere i farmaci, al mattino prima di colazione e alla sera 2
+                    ore dopo la cena.</li>
+                <li>Non bere caffè o tè nell'ora precedente la misurazione e non praticare attività fisica nella
+                    mezz'ora precedente la misurazione stessa.</li>
+                <li>Fare due misurazioni al mattino (a distanza di 1-2 minuti una dall'altra) e due misurazioni alla
+                    sera per sette giorni consecutivi (cioè un totale di 28 misurazioni).</li>
+            </ul>
+            <hr>
+            <p style="text-align:right">🧑‍⚕️ dr. Mauro Mattarei - mauro.mattarei@gmail.com</p>
+        </div>
+    </div>
+    <div id="notification" class="notification"></div>
+    <!-- Finestra di conferma per l'uscita -->
+    <div id="overlay" class="overlay"></div>
+    <div id="exitConfirmation" class="exit-confirmation">
+        <h3>Conferma uscita</h3>
+        <p>Sei sicuro di voler uscire dall'applicazione?</p>
+        <p>I tuoi dati sono stati salvati automaticamente.</p>
+        <div class="exit-confirmation-buttons">
+            <button id="confirmExit">Conferma</button>
+            <button id="cancelExit">Annulla</button>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tableBody = document.querySelector('#dataTable tbody');
+            const clearBtn = document.getElementById('clearBtn');
+            const exportTxtBtn = document.getElementById('exportTxtBtn');
+            const exportPdfBtn = document.getElementById('exportPdfBtn');
+            const showChartBtn = document.getElementById('showChartBtn');
+            const exitBtn = document.getElementById('exitBtn');
+            const notification = document.getElementById('notification');
+            const patientNameInput = document.getElementById('patientName');
+            const overlay = document.getElementById('overlay');
+            const exitConfirmation = document.getElementById('exitConfirmation');
+            const confirmExit = document.getElementById('confirmExit');
+            const cancelExit = document.getElementById('cancelExit');
+            const chartContainer = document.getElementById('chartContainer');
+
+            let pressureChart = null;
+            let chartVisible = false;
+
+            // Funzione per validare i valori delle colonne 5, 6, 7
+            function validateValue(input, min, max, fieldName, showError = true) {
+                const value = parseFloat(input.value);
+                if (input.value !== '' && (isNaN(value) || value < min || value > max)) {
+                    if (showError) {
+                        showNotification(`Valore non valido per ${fieldName}. Inserire un numero tra ${min} e ${max}.`, 2000, true);
+                    }
+                    input.classList.add('invalid-input');
+                    return false;
+                } else {
+                    input.classList.remove('invalid-input');
+                    return true;
+                }
+            }
+
+            // Funzione per validare che la pressione massima sia maggiore della minima
+            function validateBloodPressure(maxInput, minInput, showError = true) {
+                const max = parseFloat(maxInput.value);
+                const min = parseFloat(minInput.value);
+
+                // Se uno dei valori non è un numero o è vuoto, non fare il controllo
+                if (isNaN(max) || isNaN(min) || maxInput.value === '' || minInput.value === '') {
+                    return true;
+                }
+
+                if (max <= min) {
+                    if (showError) {
+                        showNotification('La pressione massima deve essere maggiore della pressione minima', 2000, true);
+                    }
+                    maxInput.classList.add('invalid-input');
+                    minInput.classList.add('invalid-input');
+                    return false;
+                } else {
+                    maxInput.classList.remove('invalid-input');
+                    minInput.classList.remove('invalid-input');
+                    return true;
+                }
+            }
+
+            // Genera le righe della tabella
+            for (let i = 1; i <= 29; i++) {
+                const row = document.createElement('tr');
+                // Aggiungi la classe per l'ultima riga
+                if (i === 29) {
+                    row.classList.add('average-row');
+                }
+                // Prima colonna: Giorno (numeri da 1 a 7, aumentando di 1 ogni 4 righe)
+                const giornoCell = document.createElement('td');
+                if (i < 29) {
+                    const giornoValue = Math.ceil(i / 4);
+                    giornoCell.textContent = giornoValue;
+                } else {
+                    giornoCell.textContent = '';
+                }
+                row.appendChild(giornoCell);
+                // Seconda colonna: Data
+                const dataCell = document.createElement('td');
+                if (i < 29 && [1, 5, 9, 13, 17, 21, 25].includes(i)) {
+                    const dataInput = document.createElement('input');
+                    dataInput.type = 'date';
+                    dataCell.appendChild(dataInput);
+                }
+                row.appendChild(dataCell);
+                // Terza colonna: Ora
+                const oraCell = document.createElement('td');
+                if (i < 29 && i % 2 !== 0) {
+                    const oraInput = document.createElement('input');
+                    oraInput.type = 'time';
+                    oraCell.appendChild(oraInput);
+                }
+                row.appendChild(oraCell);
+                // Quarta colonna: Misurazione
+                const misurazioneCell = document.createElement('td');
+                if (i === 29) {
+                    misurazioneCell.textContent = 'Medie';
+                } else {
+                    // Ho corretto: alle righe dispari metto "prima", alle righe pari metto "seconda"
+                    misurazioneCell.textContent = i % 2 === 1 ? 'prima' : 'seconda';
+                }
+                row.appendChild(misurazioneCell);
+                // Quinta colonna: Massima
+                const massimaCell = document.createElement('td');
+                if (i === 29) {
+                    massimaCell.textContent = '';
+                    massimaCell.id = 'avgMassima';
+                } else {
+                    const massimaInput = document.createElement('input');
+                    massimaInput.type = 'number';
+                    massimaInput.min = '20';
+                    massimaInput.max = '280';
+                    massimaInput.className = 'massima-input';
+
+                    // Evento input: validazione senza mostrare errore
+                    massimaInput.addEventListener('input', function () {
+                        const row = this.closest('tr');
+                        const minimaInput = row.cells[5].querySelector('input');
+                        if (validateValue(this, 20, 280, 'Pressione Massima', false) &&
+                            validateBloodPressure(this, minimaInput, false)) {
+                            calculateAverages();
+                            saveData();
+                            if (chartVisible) {
+                                updateChart();
+                            }
+                        }
+                    });
+
+                    // Evento blur: validazione con messaggio di errore
+                    massimaInput.addEventListener('blur', function () {
+                        const row = this.closest('tr');
+                        const minimaInput = row.cells[5].querySelector('input');
+                        if (!validateValue(this, 20, 280, 'Pressione Massima', true) ||
+                            !validateBloodPressure(this, minimaInput, true)) {
+                            this.focus();
+                        }
+                    });
+
+                    // Evento keydown per gestire il tasto Invio
+                    massimaInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            const row = this.closest('tr');
+                            const minimaInput = row.cells[5].querySelector('input');
+                            if (!validateValue(this, 20, 280, 'Pressione Massima', true) ||
+                                !validateBloodPressure(this, minimaInput, true)) {
+                                e.preventDefault();
+                            }
+                        }
+                    });
+
+                    massimaCell.appendChild(massimaInput);
+                }
+                row.appendChild(massimaCell);
+                // Sesta colonna: Minima
+                const minimaCell = document.createElement('td');
+                if (i === 29) {
+                    minimaCell.textContent = '';
+                    minimaCell.id = 'avgMinima';
+                } else {
+                    const minimaInput = document.createElement('input');
+                    minimaInput.type = 'number';
+                    minimaInput.min = '20';
+                    minimaInput.max = '280';
+                    minimaInput.className = 'minima-input';
+
+                    // Evento input: validazione senza mostrare errore
+                    minimaInput.addEventListener('input', function () {
+                        const row = this.closest('tr');
+                        const massimaInput = row.cells[4].querySelector('input');
+                        if (validateValue(this, 20, 280, 'Pressione Minima', false) &&
+                            validateBloodPressure(massimaInput, this, false)) {
+                            calculateAverages();
+                            saveData();
+                            if (chartVisible) {
+                                updateChart();
+                            }
+                        }
+                    });
+
+                    // Evento blur: validazione con messaggio di errore
+                    minimaInput.addEventListener('blur', function () {
+                        const row = this.closest('tr');
+                        const massimaInput = row.cells[4].querySelector('input');
+                        if (!validateValue(this, 20, 280, 'Pressione Minima', true) ||
+                            !validateBloodPressure(massimaInput, this, true)) {
+                            this.focus();
+                        }
+                    });
+
+                    // Evento keydown per gestire il tasto Invio
+                    minimaInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            const row = this.closest('tr');
+                            const massimaInput = row.cells[4].querySelector('input');
+                            if (!validateValue(this, 20, 280, 'Pressione Minima', true) ||
+                                !validateBloodPressure(massimaInput, this, true)) {
+                                e.preventDefault();
+                            }
+                        }
+                    });
+
+                    minimaCell.appendChild(minimaInput);
+                }
+                row.appendChild(minimaCell);
+                // Settima colonna: Frequenza
+                const frequenzaCell = document.createElement('td');
+                if (i === 29) {
+                    frequenzaCell.textContent = '';
+                    frequenzaCell.id = 'avgFrequenza';
+                } else {
+                    const frequenzaInput = document.createElement('input');
+                    frequenzaInput.type = 'number';
+                    frequenzaInput.min = '20';
+                    frequenzaInput.max = '280';
+                    frequenzaInput.className = 'frequenza-input';
+
+                    // Evento input: validazione senza mostrare errore
+                    frequenzaInput.addEventListener('input', function () {
+                        if (validateValue(this, 20, 280, 'Frequenza Cardiaca', false)) {
+                            calculateAverages();
+                            saveData();
+                            if (chartVisible) {
+                                updateChart();
+                            }
+                        }
+                    });
+
+                    // Evento blur: validazione con messaggio di errore
+                    frequenzaInput.addEventListener('blur', function () {
+                        if (!validateValue(this, 20, 280, 'Frequenza Cardiaca', true)) {
+                            this.focus();
+                        }
+                    });
+
+                    // Evento keydown per gestire il tasto Invio
+                    frequenzaInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            if (!validateValue(this, 20, 280, 'Frequenza Cardiaca', true)) {
+                                e.preventDefault();
+                            }
+                        }
+                    });
+
+                    frequenzaCell.appendChild(frequenzaInput);
+                }
+                row.appendChild(frequenzaCell);
+                tableBody.appendChild(row);
+            }
+
+            // Carica i dati salvati all'avvio
+            loadSavedData();
+
+            // Funzione per mostrare notifiche
+            function showNotification(message, duration = 1000, isError = false) {
+                notification.textContent = message;
+                notification.style.display = 'block';
+                if (isError) {
+                    notification.classList.add('error');
+                } else {
+                    notification.classList.remove('error');
+                }
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, duration);
+            }
+
+            // Funzione per salvare i dati nel localStorage
+            function saveData() {
+                const patientName = patientNameInput.value;
+                const data = [];
+                const rows = tableBody.querySelectorAll('tr');
+                let hasData = false;
+
+                rows.forEach((row, index) => {
+                    if (index < 28) {  // Esclude l'ultima riga delle medie
+                        const rowData = {
+                            giorno: row.cells[0].textContent,
+                            data: row.cells[1].querySelector('input') ? row.cells[1].querySelector('input').value : '',
+                            ora: row.cells[2].querySelector('input') ? row.cells[2].querySelector('input').value : '',
+                            misurazione: row.cells[3].textContent,
+                            massima: row.cells[4].querySelector('input') ? row.cells[4].querySelector('input').value : '',
+                            minima: row.cells[5].querySelector('input') ? row.cells[5].querySelector('input').value : '',
+                            frequenza: row.cells[6].querySelector('input') ? row.cells[6].querySelector('input').value : ''
+                        };
+
+                        // Controlla se ci sono dati effettivi in questa riga
+                        if (rowData.massima || rowData.minima || rowData.frequenza) {
+                            hasData = true;
+                        }
+
+                        data.push(rowData);
+                    }
+                });
+
+                // Salva i dati includendo il nome del paziente
+                const saveDataObj = {
+                    patientName: patientName,
+                    tableData: data,
+                    lastSaved: new Date().toISOString()
+                };
+
+                localStorage.setItem('monitoraggioData', JSON.stringify(saveDataObj));
+
+            }
+
+
+            // Funzione per caricare i dati dal localStorage
+            function loadSavedData() {
+                const savedData = localStorage.getItem('monitoraggioData');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    const rows = tableBody.querySelectorAll('tr');
+
+                    // Mostra quando è stato l'ultimo salvataggio
+                    if (data.lastSaved) {
+                        const lastSaved = new Date(data.lastSaved);
+                        const formattedDate = lastSaved.toLocaleDateString('it-IT');
+                        const formattedTime = lastSaved.toLocaleTimeString('it-IT');
+                        console.log(`Ultimo salvataggio: ${formattedDate} alle ${formattedTime}`);
+                    }
+
+                    // Carica il nome del paziente
+                    if (data.patientName) {
+                        patientNameInput.value = data.patientName;
+                    }
+
+                    // Carica i dati della tabella
+                    if (data.tableData) {
+                        let loadedCount = 0;
+                        data.tableData.forEach((rowData, index) => {
+                            if (index < 28) {  // Esclude l'ultima riga delle medie
+                                let hasRowData = false;
+
+                                if (rows[index] && rows[index].cells[1].querySelector('input')) {
+                                    const dataInput = rows[index].cells[1].querySelector('input');
+                                    if (rowData.data) {
+                                        dataInput.value = rowData.data;
+                                        hasRowData = true;
+                                    }
+                                }
+
+                                if (rows[index] && rows[index].cells[2].querySelector('input')) {
+                                    const oraInput = rows[index].cells[2].querySelector('input');
+                                    if (rowData.ora) {
+                                        oraInput.value = rowData.ora;
+                                        hasRowData = true;
+                                    }
+                                }
+
+                                if (rows[index] && rows[index].cells[4].querySelector('input')) {
+                                    const massimaInput = rows[index].cells[4].querySelector('input');
+                                    if (rowData.massima) {
+                                        massimaInput.value = rowData.massima;
+                                        hasRowData = true;
+                                    }
+                                }
+
+                                if (rows[index] && rows[index].cells[5].querySelector('input')) {
+                                    const minimaInput = rows[index].cells[5].querySelector('input');
+                                    if (rowData.minima) {
+                                        minimaInput.value = rowData.minima;
+                                        hasRowData = true;
+                                    }
+                                }
+
+                                if (rows[index] && rows[index].cells[6].querySelector('input')) {
+                                    const frequenzaInput = rows[index].cells[6].querySelector('input');
+                                    if (rowData.frequenza) {
+                                        frequenzaInput.value = rowData.frequenza;
+                                        hasRowData = true;
+                                    }
+                                }
+
+                                if (hasRowData) {
+                                    loadedCount++;
+                                }
+                            }
+                        });
+
+                    }
+
+                    // Ricalcola le medie dopo aver caricato i dati
+                    calculateAverages();
+                }
+            }
+
+            // Aggiungi event listener per il salvataggio automatico
+            patientNameInput.addEventListener('input', saveData);
+
+            // Aggiungi event listener per il salvataggio automatico anche per gli input della data
+            document.querySelectorAll('input[type="date"]').forEach(input => {
+                input.addEventListener('change', saveData);
+            });
+
+            // Aggiungi event listener per il salvataggio automatico anche per gli input dell'ora
+            document.querySelectorAll('input[type="time"]').forEach(input => {
+                input.addEventListener('change', saveData);
+            });
+
+
+            // Funzione per calcolare le medie
+            function calculateAverages() {
+                const massimaInputs = document.querySelectorAll('.massima-input');
+                const minimaInputs = document.querySelectorAll('.minima-input');
+                const frequenzaInputs = document.querySelectorAll('.frequenza-input');
+                let massimaSum = 0;
+                let minimaSum = 0;
+                let frequenzaSum = 0;
+                let count = 0;
+                // Calcola la media solo per le righe dalla 5 alla 28 (indici 4-27)
+                for (let i = 4; i < 28; i++) {
+                    if (massimaInputs[i] && massimaInputs[i].value !== '') {
+                        massimaSum += parseFloat(massimaInputs[i].value);
+                        count++;
+                    }
+                    if (minimaInputs[i] && minimaInputs[i].value !== '') {
+                        minimaSum += parseFloat(minimaInputs[i].value);
+                    }
+                    if (frequenzaInputs[i] && frequenzaInputs[i].value !== '') {
+                        frequenzaSum += parseFloat(frequenzaInputs[i].value);
+                    }
+                }
+                // Aggiorna le celle delle medie
+                if (count > 0) {
+                    document.getElementById('avgMassima').textContent = (massimaSum / count).toFixed(2);
+                    document.getElementById('avgMinima').textContent = (minimaSum / count).toFixed(2);
+                    document.getElementById('avgFrequenza').textContent = (frequenzaSum / count).toFixed(2);
+                } else {
+                    document.getElementById('avgMassima').textContent = '';
+                    document.getElementById('avgMinima').textContent = '';
+                    document.getElementById('avgFrequenza').textContent = '';
+                }
+            }
+
+            // Funzione per cancellare i dati
+            clearBtn.addEventListener('click', function () {
+                if (confirm('Sei sicuro di voler cancellare tutti i dati?')) {
+                    const inputs = tableBody.querySelectorAll('input');
+                    inputs.forEach(input => {
+                        input.value = '';
+                        input.classList.remove('invalid-input');
+                    });
+                    // Cancella anche il nome del paziente
+                    patientNameInput.value = '';
+                    // Resetta le celle delle medie
+                    document.getElementById('avgMassima').textContent = '';
+                    document.getElementById('avgMinima').textContent = '';
+                    document.getElementById('avgFrequenza').textContent = '';
+                    // Salva lo stato vuoto
+                    saveData();
+                    // Nascondi il grafico se visibile
+                    if (chartVisible) {
+                        chartContainer.style.display = 'none';
+                        chartVisible = false;
+                        showChartBtn.textContent = 'Mostra Grafico';
+                    }
+                    showNotification('Dati cancellati con successo!');
+                }
+            });
+
+            // Funzione per esportare in TXT
+            exportTxtBtn.addEventListener('click', function () {
+                const patientName = patientNameInput.value || "Paziente";
+                let content = `Nome e Cognome: ${patientName}\n\n`;
+
+                // Intestazioni della tabella
+                content += 'Giorno   Data        Ora     Misurazione  Massima  Minima  Frequenza\n';
+                content += '--------------------------------------------------------------------\n';
+
+                const rows = tableBody.querySelectorAll('tr');
+                rows.forEach((row, index) => {
+                    // Salta l'ultima riga (delle medie) per ora, la aggiungeremo dopo
+                    if (index === 28) return;
+
+                    let rowData = '';
+                    // Colonna Giorno (8 caratteri)
+                    const giorno = row.cells[0].textContent;
+                    rowData += giorno.padEnd(8);
+
+                    // Colonna Data (12 caratteri)
+                    const dataInput = row.cells[1].querySelector('input');
+                    const data = dataInput ? dataInput.value : '';
+                    rowData += data.padEnd(12);
+
+                    // Colonna Ora (11 caratteri)
+                    const oraInput = row.cells[2].querySelector('input');
+                    const ora = oraInput ? oraInput.value : '';
+                    rowData += ora.padEnd(11);
+
+                    // Colonna Misurazione (13 caratteri)
+                    const misurazione = row.cells[3].textContent;
+                    rowData += misurazione.padEnd(13);
+
+                    // Colonna Massima (9 caratteri)
+                    const massimaInput = row.cells[4].querySelector('input');
+                    const massima = massimaInput ? massimaInput.value : '';
+                    rowData += massima.padEnd(9);
+
+                    // Colonna Minima (9 caratteri)
+                    const minimaInput = row.cells[5].querySelector('input');
+                    const minima = minimaInput ? minimaInput.value : '';
+                    rowData += minima.padEnd(9);
+
+                    // Colonna Frequenza (11 caratteri)
+                    const frequenzaInput = row.cells[6].querySelector('input');
+                    const frequenza = frequenzaInput ? frequenzaInput.value : '';
+                    rowData += frequenza.padEnd(11);
+
+                    content += rowData + '\n';
+
+                });
+
+                // Aggiungi le statistiche (media e deviazione standard)
+                content += '\n';
+                content += 'STATISTICHE:\n';
+
+                // Calcola le statistiche
+                const massimaInputs = document.querySelectorAll('.massima-input');
+                const minimaInputs = document.querySelectorAll('.minima-input');
+                const frequenzaInputs = document.querySelectorAll('.frequenza-input');
+
+                let massimaValues = [];
+                let minimaValues = [];
+                let frequenzaValues = [];
+
+                // Raccogli tutti i valori validi
+                for (let i = 4; i < 28; i++) {
+                    if (massimaInputs[i] && massimaInputs[i].value !== '') {
+                        massimaValues.push(parseFloat(massimaInputs[i].value));
+                    }
+                    if (minimaInputs[i] && minimaInputs[i].value !== '') {
+                        minimaValues.push(parseFloat(minimaInputs[i].value));
+                    }
+                    if (frequenzaInputs[i] && frequenzaInputs[i].value !== '') {
+                        frequenzaValues.push(parseFloat(frequenzaInputs[i].value));
+                    }
+                }
+
+                // Calcola e aggiungi le statistiche per la pressione massima
+                if (massimaValues.length > 0) {
+                    const massimaMean = massimaValues.reduce((a, b) => a + b, 0) / massimaValues.length;
+                    const massimaVariance = massimaValues.reduce((a, b) => a + Math.pow(b - massimaMean, 2), 0) / massimaValues.length;
+                    const massimaStdDev = Math.sqrt(massimaVariance);
+
+                    content += `Pressione Massima:\n`;
+                    content += `  Media: ${massimaMean.toFixed(2)} mmHg\n`;
+                    content += `  Deviazione Standard: ${massimaStdDev.toFixed(2)} mmHg\n`;
+                }
+
+                // Calcola e aggiungi le statistiche per la pressione minima
+                if (minimaValues.length > 0) {
+                    const minimaMean = minimaValues.reduce((a, b) => a + b, 0) / minimaValues.length;
+                    const minimaVariance = minimaValues.reduce((a, b) => a + Math.pow(b - minimaMean, 2), 0) / minimaValues.length;
+                    const minimaStdDev = Math.sqrt(minimaVariance);
+
+                    content += `Pressione Minima:\n`;
+                    content += `  Media: ${minimaMean.toFixed(2)} mmHg\n`;
+                    content += `  Deviazione Standard: ${minimaStdDev.toFixed(2)} mmHg\n`;
+                }
+
+                // Calcola e aggiungi le statistiche per la frequenza cardiaca
+                if (frequenzaValues.length > 0) {
+                    const frequenzaMean = frequenzaValues.reduce((a, b) => a + b, 0) / frequenzaValues.length;
+                    const frequenzaVariance = frequenzaValues.reduce((a, b) => a + Math.pow(b - frequenzaMean, 2), 0) / frequenzaValues.length;
+                    const frequenzaStdDev = Math.sqrt(frequenzaVariance);
+
+                    content += `Frequenza Cardiaca:\n`;
+                    content += `  Media: ${frequenzaMean.toFixed(2)} bpm\n`;
+                    content += `  Deviazione Standard: ${frequenzaStdDev.toFixed(2)} bpm\n`;
+                }
+
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dati_${patientName.replace(/\s+/g, '_')}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showNotification('Dati esportati in TXT con successo!');
+            });
+
+            // Funzione per esportare in PDF
+            exportPdfBtn.addEventListener('click', function () {
+                showNotification('Generazione PDF in corso...');
+                const patientName = patientNameInput.value || "Paziente";
+                // Crea un clone della tabella per non modificare l'originale
+                const tableContainer = document.getElementById('tableContainer');
+                const containerClone = tableContainer.cloneNode(true);
+                // Rimuovi eventuali elementi non necessari
+                const inputs = containerClone.querySelectorAll('input');
+                inputs.forEach(input => {
+                    // Sostituisci gli input con il loro valore
+                    const span = document.createElement('span');
+                    span.textContent = input.value || '';
+                    input.parentNode.replaceChild(span, input);
+                });
+                // Aggiungi stili specifici per il PDF
+                containerClone.style.width = '100%';
+                containerClone.style.overflow = 'visible';
+                // Aggiungi temporaneamente il clone al DOM
+                document.body.appendChild(containerClone);
+                // Cattura la tabella come immagine
+                html2canvas(containerClone, {
+                    scale: 2,
+                    logging: false,
+                    useCORS: true,
+                    width: containerClone.scrollWidth,
+                    height: containerClone.scrollHeight
+                }).then(canvas => {
+                    // Rimuovi il clone dal DOM
+                    document.body.removeChild(containerClone);
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    // Calcola le dimensioni per adattare la tabella alla pagina
+                    const imgWidth = 190; // Larghezza in mm (margine di 10mm per lato)
+                    const pageHeight = 297; // Altezza A4 in mm
+                    const imgHeight = canvas.height * imgWidth / canvas.width;
+                    let heightLeft = imgHeight;
+                    let position = 30; // Posizione iniziale verticale (aumentata per fare spazio al nome)
+                    // Aggiunge l'intestazione
+                    pdf.setFontSize(16);
+                    pdf.text('Monitoraggio domiciliare della pressione arteriosa', 105, 15, { align: 'center' });
+                    // Aggiunge il nome del paziente
+                    pdf.setFontSize(12);
+                    pdf.text(`Nome e Cognome: ${patientName}`, 105, 25, { align: 'center' });
+                    // Aggiunge l'immagine della tabella
+                    pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                    // Se la tabella è più lunga di una pagina, aggiunge nuove pagine
+                    while (heightLeft >= 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
+                    // Salva il PDF
+                    pdf.save(`monitoraggio_${patientName.replace(/\s+/g, '_')}.pdf`);
+                    showNotification('PDF generato con successo!');
+                }).catch(error => {
+                    // Rimuovi il clone dal DOM in caso di errore
+                    if (document.body.contains(containerClone)) {
+                        document.body.removeChild(containerClone);
+                    }
+                    console.error('Errore durante la generazione del PDF:', error);
+                    showNotification('Errore durante la generazione del PDF!', 2000, true);
+                });
+            });
+
+            // Funzionalità per il pulsante Mostra Grafico
+            showChartBtn.addEventListener('click', function () {
+                if (!chartVisible) {
+                    // Mostra il grafico
+                    chartContainer.style.display = 'block';
+                    chartVisible = true;
+                    showChartBtn.textContent = 'Nascondi Grafico';
+
+                    // Crea o aggiorna il grafico
+                    if (!pressureChart) {
+                        createChart();
+                    } else {
+                        updateChart();
+                    }
+
+                    // Scorri fino al grafico
+                    chartContainer.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    // Nascondi il grafico
+                    chartContainer.style.display = 'none';
+                    chartVisible = false;
+                    showChartBtn.textContent = 'Mostra Grafico';
+                }
+            });
+
+            // Funzione per creare il grafico
+            function createChart() {
+                const ctx = document.getElementById('pressureChart').getContext('2d');
+                // Prepara i dati per il grafico
+                const chartData = prepareChartData();
+
+                // Plugin personalizzato per disegnare le linee di riferimento
+                const horizontalLinePlugin = {
+                    id: 'horizontalLine',
+                    afterDraw: (chart) => {
+                        const ctx = chart.ctx;
+                        const yAxis = chart.scales.y;
+                        const xAxis = chart.scales.x;
+
+                        // Linea rossa a 130
+                        const y130 = yAxis.getPixelForValue(130);
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.moveTo(xAxis.left, y130);
+                        ctx.lineTo(xAxis.right, y130);
+                        ctx.lineWidth = 3;
+                        ctx.setLineDash([5, 5]);
+                        ctx.strokeStyle = 'rgba(255, 0, 0, 0.3)';
+                        ctx.stroke();
+                        ctx.restore();
+
+                        // Linea blu a 80
+                        const y80 = yAxis.getPixelForValue(80);
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.moveTo(xAxis.left, y80);
+                        ctx.lineTo(xAxis.right, y80);
+                        ctx.lineWidth = 3;
+                        ctx.setLineDash([5, 5]);
+                        ctx.strokeStyle = 'rgba(0, 127, 250, 0.3)';
+                        ctx.stroke();
+                        ctx.restore();
+
+                        // Aggiungi etichette per le linee
+                        ctx.font = '12px Arial';
+                        ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+                        ctx.fillText('130', xAxis.right - 25, y130 - 5);
+
+                        ctx.fillStyle = 'rgba(0, 127, 255, 0.3)';
+                        ctx.fillText('80', xAxis.right - 25, y80 - 5);
+                    }
+                };
+
+                // Registra il plugin
+                Chart.register(horizontalLinePlugin);
+
+                pressureChart = new Chart(ctx, {
+                    type: 'line',
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Andamento dei valori',
+                                font: {
+                                    size: 16
+                                }
+                            },
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false
+                            }
+                        },
+                        scales: {
+                            // Asse Y sinistro per la pressione arteriosa
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: 'Pressione (mmHg)'
+                                },
+                                min: 40,
+                                max: 200,
+                                grid: {
+                                    drawOnChartArea: true
+                                },
+                            },
+                            // Asse Y destro per la frequenza cardiaca
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                title: {
+                                    display: true,
+                                    text: 'Frequenza (bpm)'
+                                },
+                                min: 40,
+                                max: 200,
+                                grid: {
+                                    drawOnChartArea: false
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Misurazioni'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Funzione per preparare i dati per il grafico
+            function prepareChartData() {
+                const labels = [];
+                const massimaData = [];
+                const minimaData = [];
+                const frequenzaData = [];
+
+                const rows = tableBody.querySelectorAll('tr');
+
+                // Itera sulle righe (escludendo l'ultima riga delle medie)
+                for (let i = 0; i < rows.length - 1; i++) {
+                    const row = rows[i];
+                    const giorno = row.cells[0].textContent;
+                    const misurazione = row.cells[3].textContent;
+                    const massimaInput = row.cells[4].querySelector('input');
+                    const minimaInput = row.cells[5].querySelector('input');
+                    const frequenzaInput = row.cells[6].querySelector('input');
+
+                    // Crea un'etichetta per questo punto dati
+                    const label = `Giorno ${giorno} - ${misurazione}`;
+                    labels.push(label);
+
+                    // Aggiungi i valori se presenti
+                    massimaData.push(massimaInput && massimaInput.value !== '' ? parseFloat(massimaInput.value) : null);
+                    minimaData.push(minimaInput && minimaInput.value !== '' ? parseFloat(minimaInput.value) : null);
+                    frequenzaData.push(frequenzaInput && frequenzaInput.value !== '' ? parseFloat(frequenzaInput.value) : null);
+                }
+
+                return {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Pressione Massima',
+                            data: massimaData,
+                            borderColor: 'rgb(255, 99, 132)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                            tension: 0.1,
+                            fill: false,
+                            yAxisID: 'y'  // Asse Y sinistro
+                        },
+                        {
+                            label: 'Pressione Minima',
+                            data: minimaData,
+                            borderColor: 'rgb(54, 162, 235)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            tension: 0.1,
+                            fill: false,
+                            yAxisID: 'y'  // Asse Y sinistro
+                        },
+                        {
+                            label: 'Frequenza Cardiaca',
+                            data: frequenzaData,
+                            borderColor: 'rgb(75, 192, 192)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            tension: 0.1,
+                            fill: false,
+                            yAxisID: 'y1'  // Asse Y destro
+                        }
+                    ]
+                };
+            }
+
+            // Funzione per aggiornare il grafico
+            function updateChart() {
+                if (!pressureChart) return;
+
+                // Prepara i dati aggiornati
+                const chartData = prepareChartData();
+
+                // Aggiorna i dati del grafico
+                pressureChart.data.labels = chartData.labels;
+                pressureChart.data.datasets[0].data = chartData.datasets[0].data;
+                pressureChart.data.datasets[1].data = chartData.datasets[1].data;
+                pressureChart.data.datasets[2].data = chartData.datasets[2].data;
+
+                // Aggiorna il grafico
+                pressureChart.update();
+            }
+
+            // Funzionalità per il pulsante Esci
+            exitBtn.addEventListener('click', function () {
+                // Mostra la finestra di conferma
+                overlay.style.display = 'block';
+                exitConfirmation.style.display = 'block';
+            });
+
+            // Conferma uscita
+            confirmExit.addEventListener('click', function () {
+                // Salva i dati prima di uscire
+                saveData();
+                
+                window.location.href = '../menu.html';
+                
+            });
+
+            // Annulla uscita
+            cancelExit.addEventListener('click', function () {
+                // Nascondi la finestra di conferma
+                overlay.style.display = 'none';
+                exitConfirmation.style.display = 'none';
+            });
+
+            // Chiudi la finestra di conferma se si clicca sull'overlay
+            overlay.addEventListener('click', function () {
+                overlay.style.display = 'none';
+                exitConfirmation.style.display = 'none';
+            });
+        });
+    </script>
+</body>
+
+</html>

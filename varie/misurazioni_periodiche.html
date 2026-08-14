@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Misurazione periodica della pressione arteriosa a casa</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px;
+            background-color: #f5f7fa;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        h1 {
+            text-align: center;
+            color: #21ac6e;
+            margin-bottom: 15px;
+            font-size: 24px;
+            padding-bottom: 10px;
+        }
+
+        /* Layout principale a due colonne */
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 20px;
+            margin-bottom: 15px;
+            flex: 1;
+            overflow: hidden;
+            max-height: calc(100vh - 220px);
+        }
+
+        .input-section {
+            flex: 0 0 40%;
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            min-height: 350px;
+        }
+
+        .measurements-section {
+            flex: 0 0 55%;
+            background-color: white;
+            border-radius: 10px;
+            padding: 10px 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            min-width: 400px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Nuovo stile per il contenitore filtrato */
+        .filtered-section {
+            flex: 0 0 55%;
+            background-color: white;
+            border-radius: 10px;
+            padding: 10px 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            min-width: 400px;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 5px;
+            max-height: calc(100vh - 280px);
+            width: 100%;
+            position: relative;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #34495e;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        input[type="time"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        input[type="date"]:focus,
+        input[type="time"]:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .datetime-inputs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .datetime-inputs .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .measurements-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            table-layout: fixed;
+        }
+
+        .measurements-table th,
+        .measurements-table td {
+            padding: 8px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .measurements-table th {
+            background-color: #3498db;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .measurements-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .average-row {
+            background-color: #e8f4fc !important;
+            font-weight: 600;
+        }
+
+        .save-btn,
+        .update-btn,
+        .cancel-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .save-btn:hover,
+        .update-btn:hover {
+            background-color: #27ae60;
+        }
+
+        .cancel-btn {
+            background-color: #95a5a6;
+            margin-left: 10px;
+        }
+
+        .cancel-btn:hover {
+            background-color: #7f8c8d;
+        }
+
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.3s;
+            margin-right: 5px;
+        }
+
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .edit-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.3s;
+            margin-right: 5px;
+        }
+
+        .edit-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .exit-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 600;
+            height: 40px;
+        }
+
+        .exit-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .export-buttons {
+            text-align: center;
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .export-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .export-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .history-title {
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 3px;
+            display: none;
+        }
+
+        .input-error {
+            border-color: #e74c3c !important;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .confirmation-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #2ecc71;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            font-weight: 600;
+            opacity: 1;
+            transition: opacity 0.5s;
+        }
+
+        .delete-confirmation {
+            background-color: #e74c3c;
+        }
+
+        .filter-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-top: 15px;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            background-color: #9b59b6;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 600;
+            height: 40px;
+        }
+
+        .filter-btn:hover {
+            background-color: #8e44ad;
+        }
+
+        .filtered-title {
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .clear-filter-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            height: 40px;
+        }
+
+        .clear-filter-btn:hover {
+            background-color: #7f8c8d;
+        }
+
+        .filter-form-group {
+            flex: 0 0 auto;
+            margin-right: 10px;
+            margin-bottom: 0;
+        }
+
+        .filter-form-group label {
+            margin-bottom: 3px;
+            font-size: 12px;
+        }
+
+        .filter-form-group input {
+            width: 120px;
+            box-sizing: border-box;
+            font-size: 12px;
+            padding: 6px;
+        }
+
+        .controls-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-top: auto;
+            position: sticky;
+            bottom: 15px;
+            z-index: 100;
+        }
+
+        .chart-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            margin-bottom: 10px;
+        }
+
+        .chart-btn {
+            background-color: #16a085;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .chart-btn:hover {
+            background-color: #138871;
+        }
+
+        .statistics-table-container {
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        #statisticsTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        #statisticsTable th,
+        #statisticsTable td {
+            padding: 6px 4px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            font-size: 12px;
+        }
+
+        #statisticsTable th {
+            background-color: #3498db;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 11px;
+        }
+
+        #statisticsTable tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        #statisticsTable tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Stili per le tabelle della cronologia */
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            table-layout: fixed;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 8px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #3498db;
+        }
+
+        .history-table th {
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 12px;
+        }
+
+        .history-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        /* Larghezze specifiche delle colonne per la tabella della cronologia */
+        .history-table th:nth-child(1),
+        .history-table td:nth-child(1) {
+            /* Data */
+            width: 20%;
+        }
+
+        .history-table th:nth-child(2),
+        .history-table td:nth-child(2) {
+            /* Ora */
+            width: 10%;
+        }
+
+        .history-table th:nth-child(3),
+        .history-table td:nth-child(3) {
+            /* Massima */
+            width: 15%;
+        }
+
+        .history-table th:nth-child(4),
+        .history-table td:nth-child(4) {
+            /* Minima */
+            width: 15%;
+        }
+
+        .history-table th:nth-child(5),
+        .history-table td:nth-child(5) {
+            /* Freq. */
+            width: 10%;
+        }
+
+        .history-table th:nth-child(6),
+        .history-table td:nth-child(6) {
+            /* Azioni */
+            width: 10%;
+            /* Ridotto da 20% a 10% */
+        }
+
+        /* Stili per le icone dei pulsanti di azione */
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 5px;
+            margin: 0 3px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+            color: #555;
+            display: inline-block;
+        }
+
+        .icon-btn:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .edit-icon:hover {
+            color: #3498db;
+        }
+
+        .delete-icon:hover {
+            color: #e74c3c;
+        }
+
+        /* Contenitore per i pulsanti di azione */
+        .actions-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Contenitore per i pulsanti Salva/Aggiorna/Annulla */
+        .button-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 15px;
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+                flex-wrap: wrap;
+                max-height: none;
+            }
+
+            .input-section,
+            .measurements-section,
+            .filtered-section {
+                flex: 1;
+                width: 100%;
+                min-width: auto;
+            }
+
+            .table-container {
+                max-height: 350px;
+            }
+
+            .datetime-inputs {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .filter-row {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .filter-group {
+                justify-content: center;
+                margin-top: 8px;
+            }
+
+            .filter-form-group {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+
+            .filter-form-group input {
+                width: 100%;
+            }
+
+            .export-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .chart-wrapper {
+                height: 250px;
+            }
+
+            /* Adattamento delle larghezze per dispositivi mobili */
+            .history-table th:nth-child(1),
+            .history-table td:nth-child(1) {
+                /* Data */
+                width: 25%;
+            }
+
+            .history-table th:nth-child(2),
+            .history-table td:nth-child(2) {
+                /* Ora */
+                width: 15%;
+            }
+
+            .history-table th:nth-child(3),
+            .history-table td:nth-child(3) {
+                /* Massima */
+                width: 15%;
+            }
+
+            .history-table th:nth-child(4),
+            .history-table td:nth-child(4) {
+                /* Minima */
+                width: 15%;
+            }
+
+            .history-table th:nth-child(5),
+            .history-table td:nth-child(5) {
+                /* Freq. */
+                width: 15%;
+            }
+
+            .history-table th:nth-child(6),
+            .history-table td:nth-child(6) {
+                /* Azioni */
+                width: 15%;
+                /* Ridotto da 15% a 10% */
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Misurazione periodica della pressione arteriosa e della frequenza cardiaca a domicilio</h1>
+
+    <!-- Sezione Grafico -->
+    <div class="chart-container" id="chartContainer">
+        <div class="chart-wrapper">
+            <canvas id="measurementsChart"></canvas>
+        </div>
+        <div class="statistics-table-container">
+            <table id="statisticsTable">
+                <thead>
+                    <tr>
+                        <th>Misurazione</th>
+                        <th>Media</th>
+                        <th>Deviazione Standard</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Pressione Massima</td>
+                        <td id="maxMean">-</td>
+                        <td id="maxStdDev">-</td>
+                    </tr>
+                    <tr>
+                        <td>Pressione Minima</td>
+                        <td id="minMean">-</td>
+                        <td id="minStdDev">-</td>
+                    </tr>
+                    <tr>
+                        <td>Frequenza Cardiaca</td>
+                        <td id="freqMean">-</td>
+                        <td id="freqStdDev">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Sezione di input (sinistra) -->
+        <div class="input-section">
+            <div class="form-group">
+                <label for="name">Nome e cognome</label>
+                <input type="text" id="name" placeholder="Inserisci nome e cognome">
+            </div>
+
+            <div class="datetime-inputs">
+                <div class="form-group">
+                    <label for="date">Data</label>
+                    <input type="date" id="date">
+                </div>
+                <div class="form-group">
+                    <label for="time">Ora</label>
+                    <input type="time" id="time">
+                </div>
+            </div>
+
+            <table class="measurements-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Misurazione</th>
+                        <th style="width: 25%;">Massima</th>
+                        <th style="width: 25%;">Minima</th>
+                        <th style="width: 25%;">Freq.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>prima</td>
+                        <td>
+                            <input type="number" id="max1" min="20" max="280">
+                            <div class="error-message" id="max1-error">Valore non valido (20-280)</div>
+                        </td>
+                        <td>
+                            <input type="number" id="min1" min="20" max="280">
+                            <div class="error-message" id="min1-error">Valore non valido (20-280)</div>
+                        </td>
+                        <td>
+                            <input type="number" id="freq1" min="20" max="280">
+                            <div class="error-message" id="freq1-error">Valore non valido (20-280)</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>seconda</td>
+                        <td>
+                            <input type="number" id="max2" min="20" max="280">
+                            <div class="error-message" id="max2-error">Valore non valido (20-280)</div>
+                        </td>
+                        <td>
+                            <input type="number" id="min2" min="20" max="280">
+                            <div class="error-message" id="min2-error">Valore non valido (20-280)</div>
+                        </td>
+                        <td>
+                            <input type="number" id="freq2" min="20" max="280">
+                            <div class="error-message" id="freq2-error">Valore non valido (20-280)</div>
+                        </td>
+                    </tr>
+                    <tr class="average-row">
+                        <td>Medie</td>
+                        <td id="avgMax">-</td>
+                        <td id="avgMin">-</td>
+                        <td id="avgFreq">-</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="button-container">
+                <button class="save-btn" id="saveBtn">Salva</button>
+                <button class="update-btn" id="updateBtn" style="display: none;">Aggiorna</button>
+                <button class="cancel-btn" id="cancelBtn" style="display: none;">Annulla</button>
+            </div>
+        </div>
+
+        <!-- Sezione misurazioni registrate (destra) -->
+        <div class="measurements-section" id="measurementsSection">
+            <h2 class="history-title">Cronologia Misurazioni</h2>
+            <div class="table-container">
+                <table class="history-table" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Ora</th>
+                            <th>Massima</th>
+                            <th>Minima</th>
+                            <th>Freq.</th>
+                            <th>Azioni</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr class="empty-history">
+                            <td colspan="6">Nessuna misurazione salvata</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sezione Risultati Filtrati (destra) -->
+        <div class="filtered-section" id="filteredSection">
+            <h2 class="filtered-title">Misurazioni filtrate <span id="filterRange"></span></h2>
+            <div class="table-container">
+                <table id="filteredTable" class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Ora</th>
+                            <th>Massima</th>
+                            <th>Minima</th>
+                            <th>Freq.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="filteredBody">
+                        <tr class="empty-history">
+                            <td colspan="5">Nessuna misurazione trovata nell'intervallo specificato</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sezione Controlli (in basso) -->
+    <div class="controls-container">
+        <div class="filter-row">
+            <!-- Pulsanti di esportazione -->
+            <div class="filter-group">
+                <button class="export-btn" id="exportTxt">TXT</button>
+                <button class="export-btn" id="exportPdf">PDF</button>
+                <button class="export-btn" id="showChartBtn">Mostra Grafico</button>
+            </div>
+            <!-- Campi data -->
+            <div class="filter-form-group">
+                <label for="startDate">Data inizio</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="filter-form-group">
+                <label for="endDate">Data fine</label>
+                <input type="date" id="endDate">
+            </div>
+            <!-- Pulsanti di filtro -->
+            <div class="filter-group">
+                <button class="filter-btn" id="filterBtn">Filtra</button>
+                <button class="clear-filter-btn" id="clearFilterBtn">Mostra tutto</button>
+                <button class="exit-btn" id="exitBtn">Esci</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Elementi DOM
+        const nameInput = document.getElementById('name');
+        const dateInput = document.getElementById('date');
+        const timeInput = document.getElementById('time');
+        const max1Input = document.getElementById('max1');
+        const min1Input = document.getElementById('min1');
+        const freq1Input = document.getElementById('freq1');
+        const max2Input = document.getElementById('max2');
+        const min2Input = document.getElementById('min2');
+        const freq2Input = document.getElementById('freq2');
+        const avgMaxCell = document.getElementById('avgMax');
+        const avgMinCell = document.getElementById('avgMin');
+        const avgFreqCell = document.getElementById('avgFreq');
+        const saveBtn = document.getElementById('saveBtn');
+        const updateBtn = document.getElementById('updateBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const historyBody = document.getElementById('historyBody');
+        const measurementsSection = document.getElementById('measurementsSection');
+        const filteredSection = document.getElementById('filteredSection');
+        const historyTable = document.getElementById('historyTable');
+
+        // Elementi per il filtraggio
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const filterBtn = document.getElementById('filterBtn');
+        const clearFilterBtn = document.getElementById('clearFilterBtn');
+        const filteredBody = document.getElementById('filteredBody');
+        const filteredTable = document.getElementById('filteredTable');
+        const filterRange = document.getElementById('filterRange');
+
+        // Elementi per il grafico
+        const chartContainer = document.getElementById('chartContainer');
+        const showChartBtn = document.getElementById('showChartBtn');
+
+        // Messaggi di errore
+        const max1Error = document.getElementById('max1-error');
+        const min1Error = document.getElementById('min1-error');
+        const freq1Error = document.getElementById('freq1-error');
+        const max2Error = document.getElementById('max2-error');
+        const min2Error = document.getElementById('min2-error');
+        const freq2Error = document.getElementById('freq2-error');
+
+        // Variabile per il grafico
+        let measurementsChart = null;
+
+        // Variabile per la modalità di modifica
+        let editingId = null;
+
+        // Funzione per formattare la data in formato GG/MM/AAAA
+        function formatDate(date) {
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        // Funzione per convertire data e ora in oggetto Date per l'ordinamento
+        function convertToDate(dateStr, timeStr) {
+            // dateStr è in formato GG/MM/AAAA
+            const parts = dateStr.split('/');
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1; // I mesi in JavaScript partono da 0
+            const year = parseInt(parts[2], 10);
+            // timeStr è HH:MM
+            const timeParts = timeStr.split(':');
+            const hours = parseInt(timeParts[0], 10);
+            const minutes = parseInt(timeParts[1], 10);
+            return new Date(year, month, day, hours, minutes);
+        }
+
+        // Funzione per convertire una stringa data (GG/MM/AAAA) in oggetto Date
+        function parseDate(dateStr) {
+            const parts = dateStr.split('/');
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const year = parseInt(parts[2], 10);
+            return new Date(year, month, day);
+        }
+
+        // Funzione per convertire una stringa data (YYYY-MM-DD) in oggetto Date
+        function parseISODate(dateStr) {
+            return new Date(dateStr);
+        }
+
+        // Imposta data e ora correnti come default
+        function setCurrentDateTime() {
+            const now = new Date();
+            // Formatta la data come YYYY-MM-DD
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            dateInput.value = `${year}-${month}-${day}`;
+            // Formatta l'ora come HH:MM
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            timeInput.value = `${hours}:${minutes}`;
+        }
+
+        // Calcola le medie
+        function calculateAverages() {
+            const max1 = parseFloat(max1Input.value) || 0;
+            const min1 = parseFloat(min1Input.value) || 0;
+            const freq1 = parseFloat(freq1Input.value) || 0;
+            const max2 = parseFloat(max2Input.value) || 0;
+            const min2 = parseFloat(min2Input.value) || 0;
+            const freq2 = parseFloat(freq2Input.value) || 0;
+
+            const avgMax = ((max1 + max2) / 2).toFixed(1);
+            const avgMin = ((min1 + min2) / 2).toFixed(1);
+            const avgFreq = ((freq1 + freq2) / 2).toFixed(1);
+
+            avgMaxCell.textContent = avgMax !== 'NaN' ? avgMax : '-';
+            avgMinCell.textContent = avgMin !== 'NaN' ? avgMin : '-';
+            avgFreqCell.textContent = avgFreq !== 'NaN' ? avgFreq : '-';
+        }
+
+        // Valida un input
+        function validateInput(input, errorElement) {
+            const value = parseFloat(input.value);
+            if (isNaN(value) || value < 20 || value > 280) {
+                input.classList.add('input-error');
+                errorElement.style.display = 'block';
+                return false;
+            } else {
+                input.classList.remove('input-error');
+                errorElement.style.display = 'none';
+                return true;
+            }
+        }
+
+        // Valida che la pressione massima sia maggiore della minima
+        function validateBloodPressure(maxInput, minInput, maxError, minError) {
+            const max = parseFloat(maxInput.value);
+            const min = parseFloat(minInput.value);
+
+            // Se uno dei valori non è un numero, non fare il controllo
+            if (isNaN(max) || isNaN(min)) {
+                return true;
+            }
+
+            if (max <= min) {
+                maxInput.classList.add('input-error');
+                minInput.classList.add('input-error');
+                maxError.textContent = 'La massima deve essere maggiore della minima';
+                minError.textContent = 'La minima deve essere minore della massima';
+                maxError.style.display = 'block';
+                minError.style.display = 'block';
+                return false;
+            } else {
+                // Se i valori sono validi, rimuovi gli errori
+                maxInput.classList.remove('input-error');
+                minInput.classList.remove('input-error');
+                maxError.style.display = 'none';
+                minError.style.display = 'none';
+                // Ripristina i messaggi di errore originali
+                maxError.textContent = 'Valore non valido (20-280)';
+                minError.textContent = 'Valore non valido (20-280)';
+                return true;
+            }
+        }
+
+        // Valida tutti gli input
+        function validateAllInputs() {
+            const isValidMax1 = validateInput(max1Input, max1Error);
+            const isValidMin1 = validateInput(min1Input, min1Error);
+            const isValidFreq1 = validateInput(freq1Input, freq1Error);
+            const isValidMax2 = validateInput(max2Input, max2Error);
+            const isValidMin2 = validateInput(min2Input, min2Error);
+            const isValidFreq2 = validateInput(freq2Input, freq2Error);
+
+            // Validazione aggiuntiva per la pressione sanguigna
+            const isValidBP1 = validateBloodPressure(max1Input, min1Input, max1Error, min1Error);
+            const isValidBP2 = validateBloodPressure(max2Input, min2Input, max2Error, min2Error);
+
+            return isValidMax1 && isValidMin1 && isValidFreq1 &&
+                isValidMax2 && isValidMin2 && isValidFreq2 &&
+                isValidBP1 && isValidBP2;
+        }
+
+        // Mostra messaggio di conferma
+        function showConfirmationMessage(message, isDelete = false) {
+            // Rimuovi eventuali messaggi di conferma esistenti
+            const existingConfirmation = document.querySelector('.confirmation-message');
+            if (existingConfirmation) {
+                existingConfirmation.remove();
+            }
+
+            const confirmation = document.createElement('div');
+            confirmation.className = isDelete ? 'confirmation-message delete-confirmation' : 'confirmation-message';
+            confirmation.textContent = message;
+            document.body.appendChild(confirmation);
+
+            setTimeout(() => {
+                confirmation.style.opacity = '0';
+                setTimeout(() => {
+                    if (confirmation.parentNode) {
+                        confirmation.parentNode.removeChild(confirmation);
+                    }
+                }, 500);
+            }, 1000);
+        }
+
+        // Salva i dati
+        function saveMeasurement() {
+            if (!validateAllInputs()) {
+                return;
+            }
+
+            // Formatta data e ora
+            const date = new Date(dateInput.value);
+            const formattedDate = formatDate(date);
+            const formattedTime = timeInput.value;
+
+            const measurement = {
+                id: Date.now(), // Aggiungi un ID univoco
+                name: nameInput.value.trim(),
+                date: formattedDate,
+                time: formattedTime,
+                max: avgMaxCell.textContent,
+                min: avgMinCell.textContent,
+                freq: avgFreqCell.textContent
+            };
+
+            // Salva in localStorage
+            let history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+            history.push(measurement);
+            localStorage.setItem('bpHistory', JSON.stringify(history));
+
+            // Ricarica l'intera cronologia per mantenere l'ordine corretto
+            reloadHistoryTable();
+
+            // Resetta il form
+            resetForm();
+
+            // Mostra messaggio di conferma
+            showConfirmationMessage('Dati salvati con successo!');
+        }
+
+        // Aggiorna i dati esistenti
+        function updateMeasurement() {
+            if (!validateAllInputs()) {
+                return;
+            }
+
+            // Formatta data e ora
+            const date = new Date(dateInput.value);
+            const formattedDate = formatDate(date);
+            const formattedTime = timeInput.value;
+
+            // Ottieni la cronologia attuale
+            let history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+
+            // Trova l'indice della misurazione da aggiornare
+            const index = history.findIndex(item => item.id == editingId);
+
+            if (index !== -1) {
+                // Aggiorna la misurazione
+                history[index] = {
+                    id: editingId,
+                    name: nameInput.value.trim(),
+                    date: formattedDate,
+                    time: formattedTime,
+                    max: avgMaxCell.textContent,
+                    min: avgMinCell.textContent,
+                    freq: avgFreqCell.textContent
+                };
+
+                // Salva in localStorage
+                localStorage.setItem('bpHistory', JSON.stringify(history));
+
+                // Ricarica l'intera cronologia
+                reloadHistoryTable();
+
+                // Resetta il form e torna alla modalità normale
+                resetForm();
+                exitEditMode();
+
+                // Mostra messaggio di conferma
+                showConfirmationMessage('Dati aggiornati con successo!');
+            }
+        }
+
+        function reloadHistoryTable() {
+            // Svuota la tabella
+            historyBody.innerHTML = '';
+
+            // Ricarica la cronologia ordinata
+            loadHistory();
+        }
+
+        // Resetta il form
+        function resetForm() {
+            // Non resettare il nome dell'utente
+            max1Input.value = '';
+            min1Input.value = '';
+            freq1Input.value = '';
+            max2Input.value = '';
+            min2Input.value = '';
+            freq2Input.value = '';
+            avgMaxCell.textContent = '-';
+            avgMinCell.textContent = '-';
+            avgFreqCell.textContent = '-';
+
+            // Imposta nuovamente data e ora correnti
+            setCurrentDateTime();
+
+            // Nascondi messaggi di errore
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.style.display = 'none';
+                el.textContent = el.id.includes('max') || el.id.includes('min') || el.id.includes('freq')
+                    ? 'Valore non valido (20-280)'
+                    : el.textContent;
+            });
+
+            document.querySelectorAll('.input-error').forEach(el => {
+                el.classList.remove('input-error');
+            });
+        }
+
+        // Entra in modalità di modifica
+        function enterEditMode(measurement) {
+            // Imposta l'ID della misurazione in modifica
+            editingId = measurement.id;
+
+            // Popola il form con i dati della misurazione
+            nameInput.value = measurement.name;
+
+            // Converti la data dal formato GG/MM/AAAA a YYYY-MM-DD per l'input
+            const dateParts = measurement.date.split('/');
+            const formattedDate = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+            dateInput.value = formattedDate;
+
+            timeInput.value = measurement.time;
+
+            // Calcola i valori originali per max1, min1, freq1, max2, min2, freq2
+            // Poiché abbiamo solo le medie, impostiamo entrambe le misurazioni con gli stessi valori
+            const max = parseFloat(measurement.max);
+            const min = parseFloat(measurement.min);
+            const freq = parseFloat(measurement.freq);
+
+            max1Input.value = max;
+            min1Input.value = min;
+            freq1Input.value = freq;
+            max2Input.value = max;
+            min2Input.value = min;
+            freq2Input.value = freq;
+
+            // Aggiorna le medie
+            calculateAverages();
+
+            // Cambia i pulsanti
+            saveBtn.style.display = 'none';
+            updateBtn.style.display = 'inline-block';
+            cancelBtn.style.display = 'inline-block';
+        }
+
+        // Esce dalla modalità di modifica
+        function exitEditMode() {
+            editingId = null;
+
+            // Cambia i pulsanti
+            saveBtn.style.display = 'inline-block';
+            updateBtn.style.display = 'none';
+            cancelBtn.style.display = 'none';
+        }
+
+        // Aggiungi una riga alla tabella della cronologia
+        function addToHistoryTable(measurement) {
+            // Rimuovi il messaggio "Nessuna misurazione" se esiste
+            const emptyRow = document.querySelector('.empty-history');
+            if (emptyRow) {
+                emptyRow.remove();
+            }
+
+            const row = document.createElement('tr');
+            row.setAttribute('data-id', measurement.id);
+            row.innerHTML = `
+                <td>${measurement.date}</td>
+                <td>${measurement.time}</td>
+                <td>${measurement.max}</td>
+                <td>${measurement.min}</td>
+                <td>${measurement.freq}</td>
+                <td>
+                    <div class="actions-container">
+                        <button class="icon-btn edit-icon" title="Modifica">✏️</button>
+                        <button class="icon-btn delete-icon" title="Elimina">🗑️</button>
+                    </div>
+                </td>
+            `;
+            historyBody.appendChild(row);
+        }
+
+        // Elimina una misurazione
+        function deleteMeasurement(rowElement) {
+            if (confirm('Sei sicuro di voler eliminare questa misurazione?')) {
+                // Ottieni l'ID della misurazione
+                const measurementId = rowElement.getAttribute('data-id');
+
+                // Rimuovi dal localStorage
+                let history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+                history = history.filter(item => item.id != measurementId);
+                localStorage.setItem('bpHistory', JSON.stringify(history));
+
+                // Rimuovi la riga dalla tabella
+                rowElement.remove();
+
+                // Se non ci sono più misurazioni, mostra il messaggio vuoto
+                if (history.length === 0) {
+                    const emptyRow = document.createElement('tr');
+                    emptyRow.className = 'empty-history';
+                    emptyRow.innerHTML = '<td colspan="6">Nessuna misurazione salvata</td>';
+                    historyBody.appendChild(emptyRow);
+                }
+
+                // Aggiorna il grafico se è visibile
+                if (chartContainer.style.display === 'block') {
+                    updateChart();
+                }
+
+                // Mostra messaggio di conferma
+                showConfirmationMessage('Misurazione eliminata con successo!', true);
+            }
+        }
+
+        // Modifica una misurazione
+        function editMeasurement(rowElement) {
+            // Ottieni l'ID della misurazione
+            const measurementId = rowElement.getAttribute('data-id');
+
+            // Ottieni la misurazione dal localStorage
+            let history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+            const measurement = history.find(item => item.id == measurementId);
+
+            if (measurement) {
+                // Entra in modalità di modifica con i dati della misurazione
+                enterEditMode(measurement);
+            }
+        }
+
+        // Carica la cronologia da localStorage
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+            if (history.length === 0) {
+                const emptyRow = document.createElement('tr');
+                emptyRow.className = 'empty-history';
+                emptyRow.innerHTML = '<td colspan="6">Nessuna misurazione salvata</td>';
+                historyBody.appendChild(emptyRow);
+                return;
+            }
+
+            // Ordina le misurazioni per data e ora (dal più recente al più vecchio)
+            history.sort((a, b) => {
+                const dateA = convertToDate(a.date, a.time);
+                const dateB = convertToDate(b.date, b.time);
+                return dateB - dateA; // Ordine decrescente
+            });
+
+            history.forEach(measurement => {
+                addToHistoryTable(measurement);
+            });
+        }
+
+        // Funzione per filtrare le misurazioni per intervallo di date
+        function filterByDateRange() {
+            const startDateValue = startDateInput.value;
+            const endDateValue = endDateInput.value;
+
+            if (!startDateValue || !endDateValue) {
+                showConfirmationMessage('Seleziona entrambe le date', true);
+                return;
+            }
+
+            // Converti le stringhe delle date in oggetti Date
+            const startDate = parseISODate(startDateValue);
+            const endDate = parseISODate(endDateValue);
+
+            // Imposta l'ora di inizio giornata per la data di inizio
+            startDate.setHours(0, 0, 0, 0);
+
+            // Imposta l'ora di fine giornata per la data di fine
+            endDate.setHours(23, 59, 59, 999);
+
+            if (startDate > endDate) {
+                showConfirmationMessage('La data di inizio deve essere precedente alla data di fine', true);
+                return;
+            }
+
+            const history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+
+            // Filtra le misurazioni nell'intervallo di date
+            const filteredMeasurements = history.filter(measurement => {
+                // Converti la data della misurazione in un oggetto Date completo (data e ora)
+                const measurementDate = convertToDate(measurement.date, measurement.time);
+
+                // Confronta l'oggetto Date completo con l'intervallo
+                return measurementDate >= startDate && measurementDate <= endDate;
+            });
+
+            // Ordina i risultati per data e ora (dal più recente al più vecchio)
+            filteredMeasurements.sort((a, b) => {
+                const dateA = convertToDate(a.date, a.time);
+                const dateB = convertToDate(b.date, b.time);
+                return dateB - dateA; // Ordine decrescente
+            });
+
+            // Mostra i risultati filtrati
+            displayFilteredResults(filteredMeasurements, startDateValue, endDateValue);
+        }
+
+        // Funzione per visualizzare i risultati filtrati
+        function displayFilteredResults(measurements, startDate, endDate) {
+            // Formatta le date per la visualizzazione
+            const formattedStartDate = new Date(startDate).toLocaleDateString('it-IT');
+            const formattedEndDate = new Date(endDate).toLocaleDateString('it-IT');
+
+            // Aggiorna l'intervallo di date nel titolo
+            filterRange.textContent = `(${formattedStartDate} - ${formattedEndDate})`;
+
+            // Svuota completamente la tabella dei risultati filtrati
+            while (filteredBody.firstChild) {
+                filteredBody.removeChild(filteredBody.firstChild);
+            }
+
+            if (measurements.length === 0) {
+                const emptyRow = document.createElement('tr');
+                emptyRow.className = 'empty-history';
+                emptyRow.innerHTML = '<td colspan="5">Nessuna misurazione trovata nell\'intervallo specificato</td>';
+                filteredBody.appendChild(emptyRow);
+            } else {
+                measurements.forEach(measurement => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${measurement.date}</td>
+                        <td>${measurement.time}</td>
+                        <td>${measurement.max}</td>
+                        <td>${measurement.min}</td>
+                        <td>${measurement.freq}</td>
+                    `;
+                    filteredBody.appendChild(row);
+                });
+            }
+
+            // Nascondi la tabella della cronologia principale
+            measurementsSection.style.display = 'none';
+
+            // Mostra il contenitore dei risultati filtrati
+            filteredSection.style.display = 'flex';
+
+            // Memorizza i risultati filtrati per l'esportazione
+            window.filteredMeasurements = measurements;
+
+            // Aggiorna il grafico se è visibile
+            if (chartContainer.style.display === 'block') {
+                updateChart();
+            }
+        }
+
+        // Funzione per cancellare il filtro e mostrare tutte le misurazioni
+        function clearFilter() {
+            // Nascondi il contenitore dei risultati filtrati
+            filteredSection.style.display = 'none';
+
+            // Mostra di nuovo il contenitore della cronologia principale
+            measurementsSection.style.display = 'flex';
+
+            // Resetta i campi data
+            startDateInput.value = '';
+            endDateInput.value = '';
+
+            // Resetta i risultati filtrati
+            window.filteredMeasurements = null;
+
+            // Aggiorna il grafico se è visibile
+            if (chartContainer.style.display === 'block') {
+                updateChart();
+            }
+
+            showConfirmationMessage('Filtro rimosso. Tutte le misurazioni sono visibili.');
+        }
+
+        // Funzione per mostrare/nascondere il grafico
+        function toggleChart() {
+            if (chartContainer.style.display === 'block') {
+                chartContainer.style.display = 'none';
+                showChartBtn.textContent = 'Mostra Grafico';
+                resetStatisticsTable();
+            } else {
+                chartContainer.style.display = 'block';
+                showChartBtn.textContent = 'Nascondi Grafico';
+                updateChart();
+            }
+        }
+
+        // Funzione per calcolare la media
+        function calculateMean(data) {
+            if (data.length === 0) return 0;
+            const sum = data.reduce((a, b) => a + b, 0);
+            return sum / data.length;
+        }
+
+        // Funzione per calcolare la deviazione standard
+        function calculateStdDev(data) {
+            if (data.length === 0) return 0;
+            const mean = calculateMean(data);
+            const squareDiffs = data.map(value => Math.pow(value - mean, 2));
+            const avgSquareDiff = calculateMean(squareDiffs);
+            return Math.sqrt(avgSquareDiff);
+        }
+
+        // Funzione per aggiornare il grafico
+        function updateChart() {
+            // Determina quali dati mostrare in base alla tabella visibile
+            let measurements;
+            if (filteredSection.style.display === 'flex' && window.filteredMeasurements) {
+                measurements = window.filteredMeasurements;
+            } else {
+                measurements = JSON.parse(localStorage.getItem('bpHistory')) || [];
+            }
+
+            if (measurements.length === 0) {
+                showConfirmationMessage('Nessun dato disponibile per il grafico', true);
+                chartContainer.style.display = 'none';
+                showChartBtn.textContent = 'Mostra Grafico';
+                return;
+            }
+
+            // Ordina i dati per data (dal più vecchio al più recente per il grafico)
+            measurements.sort((a, b) => {
+                const dateA = convertToDate(a.date, a.time);
+                const dateB = convertToDate(b.date, b.time);
+                return dateA - dateB; // Ordine crescente per il grafico
+            });
+
+            // Prepara i dati per il grafico
+            const labels = measurements.map(m => `${m.date} ${m.time}`);
+            const maxData = measurements.map(m => parseFloat(m.max));
+            const minData = measurements.map(m => parseFloat(m.min));
+            const freqData = measurements.map(m => parseFloat(m.freq));
+
+            // Calcola le statistiche
+            const maxMean = calculateMean(maxData);
+            const maxStdDev = calculateStdDev(maxData);
+            const minMean = calculateMean(minData);
+            const minStdDev = calculateStdDev(minData);
+            const freqMean = calculateMean(freqData);
+            const freqStdDev = calculateStdDev(freqData);
+
+            // Aggiorna la tabella delle statistiche
+            document.getElementById('maxMean').textContent = maxMean.toFixed(1);
+            document.getElementById('maxStdDev').textContent = maxStdDev.toFixed(1);
+            document.getElementById('minMean').textContent = minMean.toFixed(1);
+            document.getElementById('minStdDev').textContent = minStdDev.toFixed(1);
+            document.getElementById('freqMean').textContent = freqMean.toFixed(1);
+            document.getElementById('freqStdDev').textContent = freqStdDev.toFixed(1);
+
+            // Crea o aggiorna il grafico
+            const ctx = document.getElementById('measurementsChart').getContext('2d');
+
+            if (measurementsChart) {
+                measurementsChart.destroy();
+            }
+
+            measurementsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Pressione Massima',
+                            data: maxData,
+                            borderColor: '#e74c3c',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Pressione Minima',
+                            data: minData,
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Frequenza Cardiaca',
+                            data: freqData,
+                            borderColor: '#2ecc71',
+                            backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: 'y1'
+                        },
+                        // Linea orizzontale azzurra a 80
+                        {
+                            label: 'Limite inferiore (80)',
+                            data: Array(labels.length).fill(80),
+                            borderColor: '#3498db',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0
+                        },
+                        // Linea orizzontale rossa a 130
+                        {
+                            label: 'Limite superiore (130)',
+                            data: Array(labels.length).fill(130),
+                            borderColor: '#e74c3c',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                filter: function (legendItem, chartData) {
+                                    // Nascondi le linee orizzontali dalla legenda
+                                    return legendItem.text !== 'Limite inferiore (80)' &&
+                                        legendItem.text !== 'Limite superiore (130)';
+                                }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function (context) {
+                                    // Nascondi i tooltip per le linee orizzontali
+                                    if (context.dataset.label === 'Limite inferiore (80)' ||
+                                        context.dataset.label === 'Limite superiore (130)') {
+                                        return null;
+                                    }
+                                    return context.dataset.label + ': ' + context.parsed.y;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Data e Ora'
+                            }
+                        },
+                        y: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Pressione (mmHg)'
+                            },
+                            min: 40,
+                            max: 200
+                        },
+                        y1: {
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Frequenza (bpm)'
+                            },
+                            min: 40,
+                            max: 200,
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Funzione per resettare la tabella delle statistiche
+        function resetStatisticsTable() {
+            document.getElementById('maxMean').textContent = '-';
+            document.getElementById('maxStdDev').textContent = '-';
+            document.getElementById('minMean').textContent = '-';
+            document.getElementById('minStdDev').textContent = '-';
+            document.getElementById('freqMean').textContent = '-';
+            document.getElementById('freqStdDev').textContent = '-';
+        }
+
+        // Funzione per uscire dall'applicazione
+        function exitApplication() {
+            if (window.close) {
+                window.close();
+            } else {
+                // Se non è possibile chiudere la finestra, reindirizza a una pagina vuota
+                window.location.href = '../menu.html';
+            }
+        }
+
+        // Funzione per esportare in TXT
+        function exportToTxt() {
+            let content = 'Cronologia Misurazioni Pressione Arteriosa\n\n';
+            // Intestazioni con spaziature allineate
+            content += 'Data\tOra\tMassima\tMinima\tFrequenza\n';
+
+            // Determina quale tabella è visibile e estrai i dati da quella
+            if (filteredSection.style.display === 'flex') {
+                // Esporta i dati dalla tabella filtrata
+                const rows = filteredTable.querySelectorAll('tbody tr');
+                rows.forEach(row => {
+                    // Salta la riga vuota
+                    if (row.classList.contains('empty-history')) return;
+
+                    const cells = row.querySelectorAll('td');
+                    if (cells.length >= 5) {
+                        // Formatta ogni riga con tab per allineare le colonne
+                        const data = cells[0].textContent;
+                        const ora = cells[1].textContent;
+                        const massima = cells[2].textContent;
+                        const minima = cells[3].textContent;
+                        const frequenza = cells[4].textContent;
+
+                        content += `${data}\t${ora}\t${massima}\t${minima}\t${frequenza}\n`;
+                    }
+                });
+            } else {
+                // Esporta i dati dalla tabella principale
+                const rows = historyTable.querySelectorAll('tbody tr');
+                rows.forEach(row => {
+                    // Salta la riga vuota
+                    if (row.classList.contains('empty-history')) return;
+
+                    const cells = row.querySelectorAll('td');
+                    if (cells.length >= 6) {
+                        // Formatta ogni riga con tab per allineare le colonne
+                        const data = cells[0].textContent;
+                        const ora = cells[1].textContent;
+                        const massima = cells[2].textContent;
+                        const minima = cells[3].textContent;
+                        const frequenza = cells[4].textContent;
+
+                        content += `${data}\t${ora}\t${massima}\t${minima}\t${frequenza}\n`;
+                    }
+                });
+            }
+
+            // Crea il file per il download
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `misurazioni_pressione_${new Date().toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showConfirmationMessage('Dati esportati in TXT con successo!');
+        }
+
+        // Funzione per esportare in PDF
+        function exportToPdf() {
+            let history;
+            let filename;
+
+            // Controlla se c'è un filtro attivo
+            if (filteredSection.style.display === 'flex' && window.filteredMeasurements) {
+                history = window.filteredMeasurements;
+                filename = `misurazioni_filtrate_${new Date().toISOString().slice(0, 10)}.pdf`;
+            } else {
+                history = JSON.parse(localStorage.getItem('bpHistory')) || [];
+                filename = `misurazioni_pressione_${new Date().toISOString().slice(0, 10)}.pdf`;
+            }
+
+            if (history.length === 0) {
+                showConfirmationMessage('Nessun dato da esportare', true);
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Titolo
+            doc.setFontSize(18);
+            doc.text('Cronologia Misurazioni Pressione Arteriosa', 105, 15, { align: 'center' });
+
+            // Intestazioni
+            doc.setFontSize(12);
+            doc.text('Data', 20, 30);
+            doc.text('Ora', 50, 30);
+            doc.text('Massima', 80, 30);
+            doc.text('Minima', 110, 30);
+            doc.text('Frequenza', 140, 30);
+
+            // Dati
+            let yPosition = 40;
+            history.forEach(measurement => {
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                    // Intestazioni per la nuova pagina
+                    doc.text('Data', 20, yPosition);
+                    doc.text('Ora', 50, yPosition);
+                    doc.text('Massima', 80, yPosition);
+                    doc.text('Minima', 110, yPosition);
+                    doc.text('Frequenza', 140, yPosition);
+                    yPosition += 10;
+                }
+
+                doc.text(measurement.date, 20, yPosition);
+                doc.text(measurement.time, 50, yPosition);
+                doc.text(measurement.max, 80, yPosition);
+                doc.text(measurement.min, 110, yPosition);
+                doc.text(measurement.freq, 140, yPosition);
+                yPosition += 10;
+            });
+
+            doc.save(filename);
+            showConfirmationMessage('Dati esportati in PDF con successo!');
+        }
+
+        // Event listeners per la validazione in tempo reale
+        max1Input.addEventListener('input', function () {
+            validateInput(max1Input, max1Error);
+            validateBloodPressure(max1Input, min1Input, max1Error, min1Error);
+            calculateAverages();
+        });
+
+        min1Input.addEventListener('input', function () {
+            validateInput(min1Input, min1Error);
+            validateBloodPressure(max1Input, min1Input, max1Error, min1Error);
+            calculateAverages();
+        });
+
+        freq1Input.addEventListener('input', function () {
+            validateInput(freq1Input, freq1Error);
+            calculateAverages();
+        });
+
+        max2Input.addEventListener('input', function () {
+            validateInput(max2Input, max2Error);
+            validateBloodPressure(max2Input, min2Input, max2Error, min2Error);
+            calculateAverages();
+        });
+
+        min2Input.addEventListener('input', function () {
+            validateInput(min2Input, min2Error);
+            validateBloodPressure(max2Input, min2Input, max2Error, min2Error);
+            calculateAverages();
+        });
+
+        freq2Input.addEventListener('input', function () {
+            validateInput(freq2Input, freq2Error);
+            calculateAverages();
+        });
+
+        saveBtn.addEventListener('click', saveMeasurement);
+        updateBtn.addEventListener('click', updateMeasurement);
+        cancelBtn.addEventListener('click', function () {
+            resetForm();
+            exitEditMode();
+        });
+
+        // Event listener per i pulsanti di modifica ed eliminazione (delegazione di eventi)
+        historyBody.addEventListener('click', function (e) {
+            if (e.target.classList.contains('delete-icon')) {
+                const row = e.target.closest('tr');
+                deleteMeasurement(row);
+            } else if (e.target.classList.contains('edit-icon')) {
+                const row = e.target.closest('tr');
+                editMeasurement(row);
+            }
+        });
+
+        // Salva il nome quando viene modificato
+        nameInput.addEventListener('change', function () {
+            localStorage.setItem('bpUserName', this.value.trim());
+        });
+
+        // Event listeners per i pulsanti di esportazione
+        document.getElementById('exportTxt').addEventListener('click', exportToTxt);
+        document.getElementById('exportPdf').addEventListener('click', exportToPdf);
+
+        // Event listeners per i pulsanti di filtro
+        filterBtn.addEventListener('click', filterByDateRange);
+        clearFilterBtn.addEventListener('click', clearFilter);
+
+        // Event listeners per i pulsanti del grafico
+        showChartBtn.addEventListener('click', toggleChart);
+
+        // Event listener per il pulsante di uscita
+        document.getElementById('exitBtn').addEventListener('click', exitApplication);
+
+        // Inizializzazione
+        setCurrentDateTime();
+        loadHistory();
+
+        const savedName = localStorage.getItem('bpUserName');
+        if (savedName) {
+            nameInput.value = savedName;
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoraggio della Pressione Arteriosa a Domicilio</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            line-height: 1.5;
+            padding: 15px;
+        }
+
+        li {
+            list-style: none;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .exit-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+        }
+
+        .exit-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-header {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+
+        .section-header:hover {
+            background-color: #2980b9;
+        }
+
+        .section-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .section-content {
+            padding: 15px;
+            background-color: var(--light);
+            display: none;
+        }
+
+        .section.active .section-content {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .section.active .section-header i {
+            transform: rotate(180deg);
+        }
+
+        .section-header i {
+            transition: transform 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .quick-facts {
+            background-color: #e8f4fc;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .quick-facts h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .quick-facts h3 i {
+            margin-right: 8px;
+        }
+
+        .quick-facts ul {
+            list-style-type: none;
+            padding-left: 25px;
+        }
+
+        .quick-facts li {
+            margin-bottom: 8px;
+            position: relative;
+            font-size: 0.95rem;
+        }
+
+        .quick-facts li:before {
+            content: "✓";
+            position: absolute;
+            left: -20px;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        .info-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border-left: 3px solid var(--secondary);
+        }
+
+        .info-card h3 {
+            color: var(--secondary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .info-card h3 i {
+            margin-right: 8px;
+        }
+
+        .info-card ul {
+            padding-left: 15px;
+        }
+
+        .info-card li {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .highlight {
+            background-color: #fff9db;
+            border-left: 3px solid var(--warning);
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .highlight h3 {
+            color: var(--warning);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .highlight h3 i {
+            margin-right: 8px;
+        }
+
+        .highlight ul {
+            padding-left: 15px;
+        }
+
+        .highlight li {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .steps {
+            counter-reset: step;
+        }
+
+        .step {
+            margin-bottom: 15px;
+            padding-left: 35px;
+            position: relative;
+        }
+
+        .step:before {
+            counter-increment: step;
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 26px;
+            height: 26px;
+            background-color: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .step h4 {
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .step p {
+            font-size: 0.95rem;
+        }
+
+        .important-note {
+            background-color: #fdeaea;
+            border-left: 3px solid var(--danger);
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .important-note h4 {
+            color: var(--danger);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .important-note h4 i {
+            margin-right: 8px;
+        }
+
+        .important-note p {
+            font-size: 0.95rem;
+        }
+
+        footer {
+            background-color: var(--dark);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--primary);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            margin-top: 12px;
+            margin-right: 10px;
+            transition: background-color 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 8px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        thead tr {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.9rem;
+        }
+
+        .comparison-table th, .comparison-table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .comparison-table th {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .comparison-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        .definition-card {
+            background-color: #e8f4fc;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .definition-card h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+
+        .definition-card h4 i {
+            margin-right: 8px;
+        }
+
+        .definition-card p {
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.7rem;
+            }
+
+            .section-header h2 {
+                font-size: 1.1rem;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .exit-btn {
+                width: 32px;
+                height: 32px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <button class="exit-btn" id="exit-btn" title="Esci">
+                <i class="fas fa-times"></i>
+            </button>
+            <h1><i class="fas fa-heartbeat"></i> Monitoraggio della Pressione Arteriosa a Domicilio</h1>
+            <p>Guida per un monitoraggio efficace della pressione arteriosa</p>
+        </header>
+
+        <div class="content">
+            <div class="quick-facts">
+                <h3><i class="fas fa-info-circle"></i> Punti importanti:</h3>
+                <ul>
+                    <li>Dovrebbero monitorare la pressione arteriosa a domicilio le persone in cui è stata diagnosticata un'ipertensione.</li>
+                    <li>Vanno utilizzati apparecchi automatici con bracciale per il braccio superiore.</li>
+                    <li>Per un monitoraggio accurato della pressione arteriosa a domicilio è molto importante seguire le istruzioni.</li>
+                </ul>
+            </div>
+
+            <div class="section active">
+                <div class="section-header">
+                    <h2><i class="fas fa-user-md"></i> Chi dovrebbe monitorare la propria pressione a casa?</h2>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <p>Le linee guida sull'ipertensione raccomandano la misurazione della pressione arteriosa a domicilio per tutte le persone ipertese. Questo aiuta il medico curante a verificare se il trattamento sta funzionando. La misurazione della pressione a domicilio può essere utilizzata anche per confermare la diagnosi di ipertensione. Tuttavia, la misurazione a domicilio non sostituisce le visite mediche regolari. Non bisogna smettere o modificare la terapia senza aver consultato prima il medico curante, indipendentemente dai valori di pressione riscontrati a domiclio.</p>
+
+                    <div class="info-card">
+                        <h3><i class="fas fa-exclamation-triangle"></i> La misurazione della pressione a domicilio è particolarmente importante per:</h3>
+                        <ul>
+                            <li>Chiunque abbia ricevuto una diagnosi di ipertensione.</li>
+                            <li>Persone che iniziano o modificano il trattamento per l'ipertensione per verificare se questo funziona.</li>
+                            <li>Persone che necessitano di un monitoraggio più attento. Ciò è particolarmente vero per le persone con fattori di rischio per ipertensione e/o condizioni correlate all'ipertensione.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-shopping-cart"></i> Scegliere un apparecchio per la misurazione domiciliare della pressione</h2>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <p>Le linee guida sull'ipertensione raccomandano un apparecchio automatico con bracciale per il braccio superiore (bicipite).</p>
+
+                    <div class="highlight">
+                        <h3><i class="fas fa-lightbulb"></i> Consigli importanti</h3>
+                        <ul>
+                            <li>Gli apparecchi per la misurazione al polso o al dito non sono raccomandati. Forniscono letture meno affidabili.</li>
+                            <li>Scegliere un apparecchio che sia stato validato. Se non si è sicuri, chiedere consiglio al proprio medico curante o al farmacista o trovare opzioni su questo sito: <a href="https://www.validatebp.org/" target="_blank" rel="noopener">validatebp.org</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card">
+                        <h3><i class="fas fa-ruler"></i> Per anziani, donne in gravidanza e bambini</h3>
+                        <p>Quando si sceglie un apparecchio per la misurazione della pressione arteriosa per un anziano, una donna in gravidanza o un bambino, assicurarsi che sia stato validato anche per loro.</p>
+                    </div>
+
+                    <div class="info-card">
+                        <h3><i class="fas fa-tape"></i> La misura corretta del bracciale</h3>
+                        <p>Assicurarsi che il bracciale sia della misura giusta. Misurare la circonferenza del braccio nella parte centrale e scegliere un apparecchio dotato di un bracciale della misura corretta.</p>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Circonferenza del braccio (cm)</th>
+                                    <th>Dimensione raccomandata del bracciale</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>22 - 26 cm</td>
+                                    <td>Adulto magro - taglia S</td>
+                                </tr>
+                                <tr>
+                                    <td>27 - 34 cm</td>
+                                    <td>Adulto - Taglia M</td>
+                                </tr>
+                                <tr>
+                                    <td>35 - 44 cm</td>
+                                    <td>Adulto large - taglia L</td>
+                                </tr>
+                                <tr>
+                                    <td>45 - 52 cm</td>
+                                    <td>Adulto extra-large - taglia XL</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="important-note">
+                        <h4><i class="fas fa-check-circle"></i> Verifica professionale</h4>
+                        <p>Una volta acquistato l'apparecchio, alla prima visita, portarlo con sè. Fare controllare al medico che lo si stia utilizzando correttamente e che i valori siano sovrapponibili a quelli ottenuti con gli apparecchi dell'ambulatorio. Riportare l'apparecchio una volta all'anno, o come indicato dal costruttore, per assicurarsi che le letture siano accurate.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-tasks"></i> Come effettuare la misurazione della pressione a domicilio.</h2>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <p>Discutere con il proprio medico come utilizzare l'apparecchio per la misurazione della pressione arteriosa a domicilio. È importante che il medico si assicuri che l'apparecchio sia accurato e che sia dotato della misura corretta di bracciale per la taglia del paziente che lo usa. Un bracciale di misura errata causerà una lettura inaccurata della pressione arteriosa.</p>
+
+                    <h3 style="margin-top: 20px; color: var(--primary);"><i class="fas fa-clipboard-list"></i> Preparazione per la misurazione:</h3>
+                    <br>
+
+                    <div class="steps">
+                        <div class="step">
+                            <h4>Pianificare in anticipo</h4>
+                            <p>Non fumare, non bere bevande contenenti caffeina e non fare esercizio fisico nei 30 minuti prima di misurare la pressione arteriosa. Svuotare la vescica.</p>
+                        </div>
+
+                        <div class="step">
+                            <h4>Posizionamento corretto</h4>
+                            <p>Non eseguire la misurazione mettendo il bracciale sopra i vestiti. Rimuovere i vestiti dal braccio che verrà utilizzato per misurare la pressione arteriosa.</p>
+                        </div>
+
+                        <div class="step">
+                            <h4>Scegliere il braccio</h4>
+                            <p>Si possono usare entrambe le braccia. Di solito non c'è una grande differenza tra le letture. Tuttavia alcune linee guida cosigliano il braccio sinistro nelle persone destrimani e quello destro nei mancini.</p>
+                        </div>
+
+                        <div class="step">
+                            <h4>Riposo e silenzio</h4>
+                            <p>Concedersi almeno cinque minuti di riposo tranquillo prima delle misurazioni. Non parlare o usare il telefono.</p>
+                        </div>
+
+                        <div class="step">
+                            <h4>Posizione seduta corretta</h4>
+                            <p>Appoggiare il braccio su una superficie piana e assicurasi che sia al livello del cuore (mettere un cuscino sotto il braccio se necessario). Il centro del bracciale deve essere posizionato sul braccio a livello del cuore. La parte inferiore del bracciale deve essere posizionata sopra la piega del gomito direttamente sulla pelle nuda, non sopra i vestiti. Controllare le istruzioni fornite con l'apparecchio o farsi mostrare come fare dal proprio medico.</p>
+                        </div>
+
+                        <div class="step">
+                            <h4>Orario costante</h4>
+                            <p>Misurare la pressione alla stessa ora ogni giorno. concordare con il proprio medico quanto spesso misurare la pressione arteriosa. In genere è consigliabile misurare la pressione una volta alla settimana.</p>
+                        </div>
+
+                        <div class="step">
+                            <h4>Registrare i risultati</h4>
+                            <p>Ogni volta che si misura la pressione, fare due letture a un minuto di distanza. Scrivere subito i risultati delle misurazioni utilizzando uno dei modelli allegati (vedi PDF). Se l'apparechio ha una memoria integrata per memorizzare le letture, portarlo alle visite mediche di controllo.</p>
+                        </div>
+                    </div>
+
+                    <a href="#" class="btn" id="btn-modulo1"><i class="fas fa-download"></i> Scarica il modulo per la misurazione periodica</a>
+                    <a href="#" class="btn" id="btn-modulo2"><i class="fas fa-download"></i> Scarica il modulo per il monitoraggio dei 7 giorni</a>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-chart-line"></i> Pressione in ambulatorio e fuori dall'ambulatorio - Valori soglia e obiettivi.</h2>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="section-content">
+                    <p>L'individuazione dei soggetti con possibile ipertensione e la gestione dei pazienti con ipertensione, in genere, viene fatta basandosi sulla misurazione della pressione in ambulatorio. Tuttavia questa misurazione, soprattutto per valori di pressione inferiori a 160 mmHg per la sistolica e a 100 mm Hg per la diastolica, non è sufficiente per porre diagnosi di ipertensione. Per confermare che si tratti effettivamente di ipertensione o per valutare l'efficacia di un eventuale trattamento sono necessarie misurazioni multiple (nella stessa visita ed in visite successive) e possibilmente anche al di fuori dell'ambulatorio.</p>
+                    <br>
+                    <p>
+                        La misurazione della pressione fuori dall'ambulatorio può essere fatta con la misurazione della pressione a domicilio o con il monitoraggio ambulatorio della pressione(ABPM). Entrambe possono fornire informazioni preziose che vanno oltre la pressione arteriosa misurata in ambulatorio per la conferma e la gestione dell'ipertensione. Forniscono stime della pressione arteriosa basate su un numero maggiore di misurazioni rispetto a quelle ottenute in ambulatorio, migliorando l'accuratezza e la precisione nella rilevazione dei livelli reali e abituali di pressione arteriosa di un paziente ed hanno dimostrato di predirre meglio gli eventi cardiovascolari delle misurazioni effettuate in ambulatorio. 
+                    </p>
+                    <br>
+
+                    <div class="info-card">
+                        <h3><i class="fas fa-balance-scale"></i> Confronto tra metodi di monitoraggio</h3>
+                        <table class="comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>Caratteristica</th>
+                                    <th>ABPM</th>
+                                    <th>Misurazione domiciliare</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Periodo</strong></td>
+                                    <td>24 ore continue</td>
+                                    <td>Giorni o settimane</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Frequenza misurazioni</strong></td>
+                                    <td>15-30 min (giorno), 30-60 min (notte)</td>
+                                    <td>Alcune volte al giorno</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Informazioni fornite</strong></td>
+                                    <td>Media 24h, media giorno/notte, entità del calo notturno, variabilità, eventuale ipotensione</td>
+                                    <td>Media periodo, media giorno/sera, variabilità tra giorni</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Praticità</strong></td>
+                                    <td>Richiede apparecchiatura specifica</td>
+                                    <td>Più pratico e accessibile</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Predizione esiti cardiovascolari</strong></td>
+                                    <td>Eccellente</td>
+                                    <td>Buona</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="definition-card">
+                        <h4><i class="fas fa-bookmark"></i> Definizioni importanti</h4>
+                        <p><strong>Soglia della pressione arteriosa:</strong> il livello di pressione in cui viene iniziato un trattamento per abbassare la pressione.</p>
+                        <p><strong>Obiettivo della pressione arteriosa:</strong> il valore di pressione da raggiungere con il trattamento.</p>
+                        <p><strong>Nota:</strong> Come regola generale quando i valori di pressione di partenza in ambulatorio, rispettivamente per la sistolica e per la diastolica, sono ≥140 o ≥90 mmHg (soglia) è raccomandato un trattamento antiipertensivo. <br> Per la media dei valori misurati a casa o nel periodo diurno dell'ABPM il valore soglia è ≥135 o ≥85 mmHg. <br> L'obiettivo della terapia antipertensiva, in ogni condizione di misurazione, è di portare la pressione arteriosa a valori di 120-129 e 70-79 a condizione che il trattamento sia ben tollerato.</p>
+                    </div>
+
+                    <div class="highlight">
+                        <h3><i class="fas fa-exclamation-circle"></i> Soglie e obiettivi per i diversi metodi di misurazione</h3>
+                        <ul>
+                            <li><strong>Ambulatorio:</strong> Soglia ≥140 o ≥90 mmHg, Obiettivo 120-129/70-79 mmHg</li>
+                            <li><strong>Domicilio:</strong> Soglia ≥135 o ≥85 mmHg, Obiettivo 120-129/70-79 mmHg</li>
+                            <li><strong>ABPM (giorno):</strong> Soglia ≥135 o ≥85 mmHg, Obiettivo 120-129/70-79 mmHg</li>
+                        </ul>
+                        <p>Talora, quando il rischio cardiovascolare è elevato, il trattamento può essere iniziato anche nelle persone con valori nella fascia alta di pressione 'normale' definita 'pressione elevata'  (sistolica compresa tra 130 e 139 mmHg e/o diastolica compresa tra 80-89 mm Hg in ambulatorio - sistolica compresa tra 120 e 134 mmHg e/o diastolica compresa tra 70-84 mm Hg a domicilio o con l'ABPM). In ogni caso, l'obiettivo raccomandato e di 120-129 e 70-79 mm Hg.</p>
+                    </div>
+
+                    <div class="info-card">
+                        <h3><i class="fas fa-stethoscope"></i> Forme particolari di ipertensione</h3>
+                        
+                        <div class="important-note" style="margin-top: 15px;">
+                            <h4><i class="fas fa-user-md"></i> Ipertensione da camice bianco</h4>
+                            <p>Pressione arteriosa superiore alla soglia per la diagnosi di ipertensione in ambulatorio ma inferiore alla soglia in ambiente domiciliare/ABPM, ad esempio ≥140 o 90 mmHg in ambulatorio ma &lt;135 e 85 mmHg nella media delle misurazioni domiciliari/media delle misurazioni diurne all'ABPM. Questa forma in genere, pur richiedendo un attento monitoraggio, aderenza alle norme di ordine generale e approfondito studio sulla presenza di eventuali danni d'organo correlati con l'ipertensione, non necessita di iniziare o potenziare il trattamento farmacologico.</p>
+                        </div>
+                        
+                        <div class="important-note">
+                            <h4><i class="fas fa-user-secret"></i> Ipertensione mascherata</h4>
+                            <p>Pressione arteriosa inferiore alla soglia diagnostica di ipertensione in ambulatorio ma superiore alla soglia diagnostica di ipertensione alla media delle misurazioni domiciliari o diurne dell'ABPM, ad esempio &lt;140 o 90 mmHg in ambulatorio ma ≥135 e 85 mmHg a casa/nelle ore diurne dell'ABPM. È una forma di ipertensione subdola, che si associa a maggior incidenza di eventi cardiovascolari e che richiede un trattamento più aggressivo di quello che altrimenti sarebbe suggerito dai valori di pressione in ambulatorio.</p>
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <h3><i class="fas fa-table"></i> Classificazione dei valori di pressione arteriosa (mmHg)</h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Categoria</th>
+                                    <th>Ambulatorio</th>
+                                    <th>Domicilio</th>
+                                    <th>Monitoraggio 24h (giorno)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Ipertensione</strong></td>
+                                    <td>≥ 140 o ≥90</td>
+                                    <td>≥135 o ≥85</td>
+                                    <td>≥135 o ≥85</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Pressione elevata</strong></td>
+                                    <td>120-139 o 70-89</td>
+                                    <td>120-134 o 70-84</td>
+                                    <td>120-134 o 70-84</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Pressione non-elevata</strong></td>
+                                    <td>&lt; 120 e &lt; 70</td>
+                                    <td>&lt; 120 e &lt; 70</td>
+                                    <td>&lt; 120 e &lt; 70</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Obiettivo</strong></td>
+                                    <td>&lt; 120 e &lt; 70</td>
+                                    <td>&lt; 120 e &lt; 70</td>
+                                    <td>&lt; 120 e &lt; 70</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="margin-top: 10px; font-style: italic; font-size: 0.85rem;">Fonte: 2024 ESC Guidelines for the management of elevated blood pressure and hypertension</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; Guida al Monitoraggio della Pressione Arteriosa a domicilio | Informazioni importanti</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sections = document.querySelectorAll('.section');
+            const exitBtn = document.getElementById('exit-btn');
+
+            // Funzione per chiudere la pagina
+            exitBtn.addEventListener('click', function () {
+                window.location.href = '../menu.html';
+                
+            });
+
+            sections.forEach(section => {
+                const header = section.querySelector('.section-header');
+
+                header.addEventListener('click', () => {
+                    // Chiudi tutte le altre sezioni
+                    sections.forEach(s => {
+                        if (s !== section) {
+                            s.classList.remove('active');
+                        }
+                    });
+
+                    // Apri/chiudi la sezione corrente
+                    section.classList.toggle('active');
+                });
+            });
+
+            // Download reale dei due moduli PDF
+            document.getElementById('btn-modulo1').addEventListener('click', function (e) {
+                e.preventDefault();
+                const link = document.createElement('a');
+                link.href = 'form_misurazioni.pdf';
+                link.download = 'form_misurazioni.pdf';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+            
+            document.getElementById('btn-modulo2').addEventListener('click', function (e) {
+                e.preventDefault();
+                const link = document.createElement('a');
+                link.href = 'form_monitoraggio.pdf';
+                link.download = 'form_monitoraggio.pdf';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+        });
+    </script>
+</body>
+
+</html>

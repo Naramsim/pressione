@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Launcher - Misurazione Domiciliare Pressione</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #6dd5ed, #2193b0);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+        }
+
+        .menu-container {
+            width: 90%;
+            max-width: 1000px;
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            position: relative;
+        }
+
+        .exit-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .exit-btn:hover {
+            background: #c0392b;
+            transform: rotate(90deg);
+        }
+
+        .menu h1 {
+            margin-bottom: 30px;
+            color: #2c3e50;
+            font-size: 2.2rem;
+            font-weight: 600;
+        }
+
+        .menu-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .menu-buttons {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .menu-image {
+            flex: 2;
+            min-width: 300px;
+        }
+
+        .menu ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .menu li {
+            margin: 15px 0;
+        }
+
+        .menu button {
+            background: #2193b0;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .menu button:hover {
+            background: #176d7a;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(33, 147, 176, 0.3);
+        }
+
+        .menu-image img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            object-fit: contain;
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        /* Stile per il link email */
+        .footer a {
+            color: #3498db;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer a:hover {
+            color: #2980b9;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .menu-content {
+                flex-direction: column;
+            }
+            
+            .menu h1 {
+                font-size: 1.8rem;
+            }
+            
+            .menu button {
+                font-size: 16px;
+                padding: 12px 20px;
+            }
+            
+            .menu-image {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="menu-container">
+        <button class="exit-btn" id="exitBtn" title="Esci">
+            <i class="fas fa-times"></i>
+        </button>
+        
+        <div class="menu">
+            <h1><i class="fas fa-heartbeat" style="color: #e74c3c; margin-right: 10px;"></i> Misurazione domiciliare della Pressione Arteriosa</h1>
+            
+            <div class="menu-content">
+                <div class="menu-buttons">
+                    <ul>
+                        <li><button onclick="openScript('varie/pressioni_7giorni.html')">
+                            <i class="fas fa-calendar-week"></i> Monitoraggio dei 7 giorni
+                        </button></li>
+                        <li><button onclick="openScript('varie/misurazioni_periodiche.html')">
+                            <i class="fas fa-calendar-alt"></i> Misurazioni periodiche
+                        </button></li>
+                        <li><button onclick="openScript('varie/terapia.html')">
+                            <i class="fas fa-pills"></i> Terapia farmacologica
+                        </button></li>
+                        <li><button onclick="openScript('varie/informazioni.html')">
+                            <i class="fas fa-info-circle"></i> Cosa devi sapere
+                        </button></li>
+                    </ul>
+                </div>
+                
+                <div class="menu-image">
+                    <img src="varie/misurazione.png" alt="Misurazione della pressione arteriosa">
+                </div>
+            </div>
+            
+            <div class="footer">
+                <p>© 2025 Misurazione domiciliare della pressione arteriosa | dr. Mauro Mattarei - <a href="mailto:mauro.mattarei@gmail.com" title="Invia un'email a mauro.mattarei@gmail.com"><i class="fas fa-envelope"></i> mauro.mattarei@gmail.com</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Funzione per aprire le pagine
+            window.openScript = function(page) {
+                window.open(page, "_blank");
+            };
+            
+            // Funzione per uscire
+            document.getElementById('exitBtn').addEventListener('click', function() {
+                window.close();
+            });
+        });
+    </script>
+</body>
+
+</html>
